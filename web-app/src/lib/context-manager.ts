@@ -279,12 +279,12 @@ export async function compactMessages(
 
   // Figure out which messages would be kept/dropped, leaving room for the
   // summary that goes in front of them: trimmed to the full budget, the kept
-  // messages leave none, and the summary itself is what gets cut. At most a
-  // quarter of the budget, so a small one still keeps the recent messages; a
-  // summary longer than that is fitted by the re-trim below.
+  // messages leave none, and the summary itself is what gets cut. Up to half
+  // of the budget, so a small one still keeps the recent messages; a summary
+  // longer than that is handled by the re-trim check below.
   const summaryReserveTokens = Math.min(
     summaryOutputTokens + estimateTokens(SUMMARY_PREFIX) + 4,
-    Math.floor(inputBudget / 4)
+    Math.floor(inputBudget / 2)
   )
   const trimResult = trimMessages(
     messages,
@@ -358,6 +358,17 @@ export async function compactMessages(
       config,
       systemPromptTokens + estimateMessageTokens(summaryMessage)
     )
+
+    // A summary can come out longer than the room reserved for it, and the
+    // re-trim then drops kept messages the summarizer never saw. Return the
+    // plain trim and flag the failed compaction instead of losing them
+    // without a word.
+    if (refit.trimmedCount > 0) {
+      console.warn(
+        'Auto-compact summary outgrew its room, falling back to trim'
+      )
+      return { ...plainTrim, compactionFailed: true }
+    }
 
     return {
       messages: [summaryMessage, ...refit.messages],

@@ -343,18 +343,61 @@ describe('compactMessages keeps its summary', () => {
     )
   })
 
-  it('keeps a summary longer than estimated, and drops kept messages instead', async () => {
+  it('signals an incomplete compaction when the summary outgrows its room', async () => {
     const result = await compactMessages(
       history,
       config,
       summarizer('long summary '.repeat(250))
     )
 
-    expect(result.messages[0].role).toBe('system')
-    expect(result.messages.at(-1)?.id).toBe('9')
+    // The re-trim would drop kept messages the summarizer never saw, so the
+    // plain trim wins and the caller is told the summary failed.
+    expect(result.compactedSummary).toBeUndefined()
+    expect(result.compactionFailed).toBe(true)
+    expect(result.messages[0].role).not.toBe('system')
     expect(estimateConversationTokens(result.messages)).toBeLessThanOrEqual(
       inputBudget
     )
+  })
+
+  it('summarizes or keeps every message when the summary is long', async () => {
+    const config: ContextManagerConfig = {
+      maxContextTokens: 1_650,
+      maxOutputTokens: 50,
+      autoCompact: true,
+    }
+    // Ten 200-token messages; with a 515-token summary one of them used to be
+    // dropped by the re-trim after the summarizer had already run.
+    const history = Array.from({ length: 10 }, (_, i) => {
+      const marker = `M${i} `
+      return makeMessage(
+        String(i),
+        i % 2 === 0 ? 'user' : 'assistant',
+        marker + 'x'.repeat(686 - marker.length)
+      )
+    })
+    const prompts: string[] = []
+
+    const result = await compactMessages(
+      history,
+      config,
+      summarizer('S'.repeat(1756), prompts) // summary message estimate: 515
+    )
+
+    const allIds = history.map((m) => m.id)
+    const summarized = new Set(
+      allIds.filter((id) => prompts[0].includes(`M${id} `))
+    )
+    const retained = new Set(
+      result.messages.map((m) => m.id).filter((id) => allIds.includes(id))
+    )
+    expect(allIds.every((id) => summarized.has(id) || retained.has(id))).toBe(
+      true
+    )
+    expect(summarized.size + retained.size).toBe(allIds.length)
+    expect(summarized).toEqual(new Set(['0', '1', '2', '3', '4']))
+    expect(retained).toEqual(new Set(['5', '6', '7', '8', '9']))
+    expect(result.compactionFailed).toBeUndefined()
   })
 
   it('summarizes the message trimmed only to make room for the summary', async () => {

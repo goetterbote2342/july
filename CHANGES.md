@@ -21,7 +21,7 @@ This file summarises the changes. The git history is the complete record.
   - The token count and speed under a reply cover the whole reply, not just the last request after a tool call (by harappa in janhq/jan#9219).
   - The Logs and System Monitor windows close again; the Cowork close handler is installed on the main window only (fix by dariuszkowalski-com in janhq/jan#9868).
   - When one turn's own tool results outgrow the context window, it keeps the newest user question instead of refusing the send, and Auto Compact summarizes every message it drops (fix by dariuszkowalski-com in janhq/jan#9859).
-  - Auto Compact reserves room for its summary before trimming, so messages dropped to make room for the summary are summarized instead of lost (fix by dariuszkowalski-com in janhq/jan#9857).
+  - Auto Compact reserves room for its summary before trimming, so messages dropped to make room for the summary are summarized instead of lost; if a summary still outgrows its room, it falls back to a plain trim and flags the failed compaction (fix by dariuszkowalski-com in janhq/jan#9857).
 - New, from open pull requests on Jan:
   - The assistant instructions editor can be expanded (by Alpha-dev-code in janhq/jan#9780).
   - Settings → General → Enter Adds a New Line leaves sending to the send button, off by default (by harappa in janhq/jan#9216).
