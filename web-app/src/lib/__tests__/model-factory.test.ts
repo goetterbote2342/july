@@ -293,6 +293,62 @@ describe('createCustomFetch — transport error wrapping', () => {
   })
 })
 
+describe('createCustomFetch — sampling rejection retry across error shapes', () => {
+  const rejection = "property 'top_k' is unsupported"
+
+  const attempt = async (errorBody: unknown) => {
+    let calls = 0
+    const bodies: string[] = []
+    const baseFetch: typeof globalThis.fetch = (async (
+      _input: RequestInfo | URL,
+      init?: RequestInit
+    ) => {
+      bodies.push(String(init?.body ?? ''))
+      calls++
+      return calls === 1
+        ? new Response(JSON.stringify(errorBody), {
+            status: 400,
+            headers: { 'content-type': 'application/json' },
+          })
+        : new Response('{}', {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          })
+    }) as typeof globalThis.fetch
+    const wrapped = createCustomFetch(baseFetch, {
+      top_k: 40,
+      temperature: 0.7,
+    })
+    const res = await wrapped('https://up/v1/chat/completions', {
+      method: 'POST',
+      body: JSON.stringify({ model: 'm', messages: [] }),
+    })
+    return { res, calls, bodies }
+  }
+
+  it('retries without the injected samplers for OpenAI, vLLM, FastAPI and string error shapes', async () => {
+    for (const body of [
+      { error: { message: rejection } },
+      { message: rejection },
+      { detail: rejection },
+      { error: rejection },
+    ]) {
+      const { res, calls, bodies } = await attempt(body)
+      expect(res.status).toBe(200)
+      expect(calls).toBe(2)
+      const retried = JSON.parse(bodies[1]) as Record<string, unknown>
+      expect(retried).not.toHaveProperty('top_k')
+      expect(retried).not.toHaveProperty('temperature')
+    }
+  })
+
+  it('leaves unrelated errors alone', async () => {
+    const { res, calls } = await attempt({ error: { message: 'model not found' } })
+    expect(res.status).toBe(400)
+    expect(calls).toBe(1)
+  })
+})
+
 describe('ModelFactory — missing API key guard', () => {
   it('throws an actionable error instead of sending an empty credential', async () => {
     const provider = {

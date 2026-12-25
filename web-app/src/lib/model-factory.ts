@@ -365,6 +365,26 @@ export function isSamplingParamRejection(message: string): boolean {
   )
 }
 
+/**
+ * The human-readable error out of the shapes OpenAI-compatible endpoints use:
+ * `{error: {message}}` (OpenAI), `{message}` (vLLM), `{detail}` (FastAPI), and
+ * a bare `{error: "..."}` string.
+ */
+function upstreamErrorMessage(body: unknown): string | null {
+  if (!body || typeof body !== 'object') return null
+  const b = body as Record<string, unknown>
+  if (typeof b.error === 'string' && b.error) return b.error
+  if (b.error && typeof b.error === 'object') {
+    const m = (b.error as Record<string, unknown>).message
+    if (typeof m === 'string' && m) return m
+  }
+  for (const key of ['message', 'detail']) {
+    const v = b[key]
+    if (typeof v === 'string' && v) return v
+  }
+  return null
+}
+
 export function cleanUpstreamErrorMessage(raw: string): string {
   if (typeof raw !== 'string') return raw
   let msg = raw.replace(/\r\n/g, '\n').trim()
@@ -561,8 +581,11 @@ export function createCustomFetch(
 
     const isLlamacpp500 = keepLlamacppOnly && res.status === 500
 
-    let parsed: { error?: { message?: unknown; [k: string]: unknown } } | null =
-      null
+    // Upstreams disagree on the error body: OpenAI nests error.message, vLLM
+    // sends a top-level message, FastAPI a detail, some gateways a plain
+    // error string. Read all of them so the retry and message cleaning below
+    // see the real cause.
+    let parsed: Record<string, unknown> | null = null
     const contentType = res.headers.get('content-type') || ''
     if (contentType.includes('json')) {
       try {
@@ -572,10 +595,7 @@ export function createCustomFetch(
       }
     }
 
-    const innerMessage =
-      typeof parsed?.error?.message === 'string'
-        ? (parsed.error.message as string)
-        : null
+    const innerMessage = upstreamErrorMessage(parsed)
 
     if (isLlamacpp500 && !innerMessage) {
       // 500 with no JSON body = router couldn't reach the child (crash). Recover.
@@ -625,9 +645,16 @@ export function createCustomFetch(
 
     const cleaned = cleanUpstreamErrorMessage(innerMessage)
     if (cleaned === innerMessage) return res
+    // Only the OpenAI-shaped body has an error object to rewrite; other shapes
+    // keep the raw response.
+    if (!parsed || typeof parsed.error !== 'object' || parsed.error === null)
+      return res
     const nextBody = JSON.stringify({
       ...parsed,
-      error: { ...parsed!.error, message: cleaned },
+      error: {
+        ...(parsed.error as Record<string, unknown>),
+        message: cleaned,
+      },
     })
     return new Response(nextBody, {
       status: res.status,
