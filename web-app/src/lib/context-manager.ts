@@ -102,6 +102,23 @@ export function estimateConversationTokens(
   )
 }
 
+const TOOL_RESPONSE_ONLY = /^<tool_response>[\s\S]*<\/tool_response>$/
+
+/**
+ * A "genuine" user query is a user-role message with non-empty text that isn't
+ * entirely a <tool_response> wrapper. Qwen3.5+ chat templates raise
+ * "No user query found in messages" when none survives, so the trimmer keeps
+ * the newest one and the transport refuses to send a window without any.
+ */
+export function isGenuineUserQuery(message: UIMessage): boolean {
+  if (message.role !== 'user') return false
+  const text = (message.parts ?? [])
+    .map((p) => (p.type === 'text' ? (p.text ?? '') : ''))
+    .join('')
+    .trim()
+  return text.length > 0 && !TOOL_RESPONSE_ONLY.test(text)
+}
+
 export interface ContextManagerConfig {
   maxContextTokens: number
   maxOutputTokens: number
@@ -147,7 +164,8 @@ function partText(part: UIMessage['parts'][number]): string {
  * 1. Always keep the system prompt (counted separately) and the most recent message
  * 2. Walk backwards from the newest message, accumulating tokens
  * 3. Drop the oldest messages that don't fit
- * 4. Never drop the first user message if it would leave no context
+ * 4. Never drop the newest user query: keep it with the newest messages after
+ *    it that still fit, so the window always holds the question being answered
  */
 export function trimMessages(
   messages: UIMessage[],
@@ -160,10 +178,9 @@ export function trimMessages(
     return { messages, trimmedCount: 0 }
   }
 
+  // A budget at or below zero still goes through the walk below: it keeps only
+  // the newest message, and the query step after it adds the question back.
   const inputBudget = maxContextTokens - maxOutputTokens - systemPromptTokens
-  if (inputBudget <= 0) {
-    return { messages: messages.slice(-1), trimmedCount: messages.length - 1 }
-  }
 
   // Estimate tokens for each message
   const estimates = messages.map((msg) => ({
@@ -189,11 +206,41 @@ export function trimMessages(
     kept.push(messages[messages.length - 1])
   }
 
+  // A window without a user query cannot be sent (see `hasGenuineUserQuery`),
+  // and the walk above stops short of it whenever one turn's own tool results
+  // outgrow the budget. Keep the newest query, then the newest messages after
+  // it that still fit beside it.
+  if (!kept.some(isGenuineUserQuery)) {
+    let queryIndex = -1
+    for (let i = messages.length - 1; i >= 0; i--) {
+      if (isGenuineUserQuery(messages[i])) {
+        queryIndex = i
+        break
+      }
+    }
+    if (queryIndex !== -1) {
+      const tail: UIMessage[] = []
+      let tailTokens = estimates[queryIndex].tokens
+      for (let i = estimates.length - 1; i > queryIndex; i--) {
+        const { message, tokens } = estimates[i]
+        if (tailTokens + tokens > inputBudget && tail.length > 0) {
+          break
+        }
+        tailTokens += tokens
+        tail.unshift(message)
+      }
+      kept.splice(0, kept.length, messages[queryIndex], ...tail)
+    }
+  }
+
   return {
     messages: kept,
     trimmedCount: messages.length - kept.length,
   }
 }
+
+/** What the summary message starts with, so models read it as context. */
+const SUMMARY_PREFIX = '[Previous conversation summary]\n'
 
 const COMPACT_SYSTEM_PROMPT =
   'You are a conversation summarizer. Produce a concise summary that preserves ' +
@@ -218,17 +265,37 @@ export async function compactMessages(
 
   const inputBudget = maxContextTokens - maxOutputTokens - systemPromptTokens
   if (inputBudget <= 0) {
-    return { messages: messages.slice(-1), trimmedCount: messages.length - 1 }
+    return trimMessages(messages, config, systemPromptTokens)
   }
 
-  // First figure out which messages would be kept/dropped
-  const trimResult = trimMessages(messages, config, systemPromptTokens)
+  const summaryOutputTokens = 512
 
-  if (trimResult.trimmedCount === 0) {
-    return trimResult
+  // Without a summary this is the result: a compaction that drops nothing,
+  // or one whose summary fails.
+  const plainTrim = trimMessages(messages, config, systemPromptTokens)
+  if (plainTrim.trimmedCount === 0) {
+    return plainTrim
   }
 
-  const droppedMessages = messages.slice(0, trimResult.trimmedCount)
+  // Figure out which messages would be kept/dropped, leaving room for the
+  // summary that goes in front of them: trimmed to the full budget, the kept
+  // messages leave none, and the summary itself is what gets cut. At most a
+  // quarter of the budget, so a small one still keeps the recent messages; a
+  // summary longer than that is fitted by the re-trim below.
+  const summaryReserveTokens = Math.min(
+    summaryOutputTokens + estimateTokens(SUMMARY_PREFIX) + 4,
+    Math.floor(inputBudget / 4)
+  )
+  const trimResult = trimMessages(
+    messages,
+    { ...config, maxOutputTokens: maxOutputTokens + summaryReserveTokens },
+    systemPromptTokens
+  )
+
+  // Not always a prefix: the trimmer keeps the newest user query even when
+  // messages after it are dropped, and those must be summarized too.
+  const keptMessages = new Set(trimResult.messages)
+  const droppedMessages = messages.filter((m) => !keptMessages.has(m))
 
   // Build conversation text from dropped messages, tool results included:
   // in agent turns they often hold most of what was learned.
@@ -237,13 +304,12 @@ export async function compactMessages(
     .join('\n\n')
 
   if (!conversationText.trim()) {
-    return trimResult
+    return plainTrim
   }
 
   // The summarization call itself uses context: system prompt + conversation
   // excerpt + summary output. Cap the excerpt to ~70% of the context budget
   // (in characters, using the same heuristic) so the call doesn't exceed limits.
-  const summaryOutputTokens = 512
   const summaryBudgetTokens = Math.max(
     1024,
     maxContextTokens - summaryOutputTokens - estimateTokens(COMPACT_SYSTEM_PROMPT)
@@ -268,7 +334,7 @@ export async function compactMessages(
       console.warn(
         `Auto-compact summary unusable (finish reason: ${finishReason}), falling back to trim`
       )
-      return { ...trimResult, compactionFailed: true }
+      return { ...plainTrim, compactionFailed: true }
     }
 
     // Inject the summary as a system message so models treat it as context
@@ -279,14 +345,14 @@ export async function compactMessages(
       parts: [
         {
           type: 'text',
-          text: `[Previous conversation summary]\n${summary}`,
+          text: `${SUMMARY_PREFIX}${summary}`,
         },
       ],
     }
 
-    // Re-trim: the summary consumes tokens too, so fit the kept messages in
-    // what is left after it. Trimming the merged list instead would drop the
-    // summary first, since it is the oldest message.
+    // Re-trim: a summary longer than the room left for it needs the kept
+    // messages trimmed further. Trimming the merged list instead would drop
+    // the summary first, since it is the oldest message.
     const refit = trimMessages(
       trimResult.messages,
       config,
@@ -300,6 +366,6 @@ export async function compactMessages(
     }
   } catch (error) {
     console.warn('Auto-compact summarization failed, falling back to trim:', error)
-    return { ...trimResult, compactionFailed: true }
+    return { ...plainTrim, compactionFailed: true }
   }
 }
