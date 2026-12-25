@@ -23,6 +23,7 @@ This file summarises the changes. The git history is the complete record.
   - The Logs and System Monitor windows close again; the Cowork close handler is installed on the main window only (fix by dariuszkowalski-com in janhq/jan#9868).
   - When one turn's own tool results outgrow the context window, it keeps the newest user question instead of refusing the send, and Auto Compact summarizes every message it drops (fix by dariuszkowalski-com in janhq/jan#9859).
   - Auto Compact reserves room for its summary before trimming, so messages dropped to make room for the summary are summarized instead of lost; if a summary still outgrows its room, it falls back to a plain trim and flags the failed compaction (fix by dariuszkowalski-com in janhq/jan#9857).
+  - Thread titles are generated in the interface language instead of English (janhq/jan#9804; fix by goetterbote2342 in #85).
 - New, from open pull requests on Jan:
   - The assistant instructions editor can be expanded (by Alpha-dev-code in janhq/jan#9780).
   - Settings → General → Enter Adds a New Line leaves sending to the send button, off by default (by harappa in janhq/jan#9216).
