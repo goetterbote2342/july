@@ -6,7 +6,7 @@
       "checking": "Erweiterungsstatus wird überprüft..."
     },
     "notInstalled": {
-      "title": "July erledigt Aufgaben in Deinem Browser",
+      "title": "July erledigt Aufgaben in deinem Browser",
       "description": "Installiere die Erweiterung, um July Browserzugriff zu geben",
       "getExtension": "Erweiterung holen"
     }
@@ -26,7 +26,7 @@
   "disconnected": "Nicht verbunden",
   "deleteServer": {
     "title": "MCP-Server löschen",
-    "description": "Bist Du sicher, dass Du den MCP-Server {{serverName}} löschen möchtest? Diese Aktion kann nicht rückgängig gemacht werden.",
+    "description": "Bist du sicher, dass du den MCP-Server {{serverName}} löschen möchtest? Diese Aktion kann nicht rückgängig gemacht werden.",
     "delete": "Löschen",
     "success": "MCP-Server {{serverName}} erfolgreich gelöscht"
   },
@@ -51,8 +51,8 @@
   "allowPermissions": "Erlaube allen MCP-Werkzeugen den Zugriff",
   "allowPermissionsDesc": "Wenn aktiviert, werden alle MCP-Werkzeug-Aufrufe automatisch genehmigt, ohne dass Berechtigungsdialoge angezeigt werden. Diese Einstellung gilt global für alle Gespräche, einschließlich neuer Chats.",
   "savedPermissions": "Gespeicherte Tool-Berechtigungen",
-  "savedPermissionsDesc": "Tools und Server, für die Du \"Immer erlauben\" gewählt hast. Sie laufen in jeder Unterhaltung ohne Nachfrage, bis Du sie widerrufst.",
-  "savedPermissionsEmpty": "Keine gespeicherten Berechtigungen. Tools, für die Du \"Immer erlauben\" wählst, erscheinen hier und lassen sich widerrufen.",
+  "savedPermissionsDesc": "Tools und Server, für die du \"Immer erlauben\" gewählt hast. Sie laufen in jeder Unterhaltung ohne Nachfrage, bis du sie widerrufst.",
+  "savedPermissionsEmpty": "Keine gespeicherten Berechtigungen. Tools, für die du \"Immer erlauben\" wählst, erscheinen hier und lassen sich widerrufen.",
   "savedPermissionServer": "Alle Tools von {{name}}",
   "revokePermission": "Widerrufen",
   "noServers": "Keine MCP-Server gefunden",
@@ -95,7 +95,7 @@
     "waiting": "Warte auf den Browser...",
     "openSignInPage": "Anmeldeseite öffnen",
     "needsAuth": "{{serverName}} braucht eine Anmeldung",
-    "needsAuthHint": "Melde Dich bei diesem Server an, um die Verbindung herzustellen.",
+    "needsAuthHint": "Melde dich bei diesem Server an, um die Verbindung herzustellen.",
     "authorized": "Bei {{serverName}} angemeldet",
     "authorizeFailed": "Anmeldung bei {{serverName}} fehlgeschlagen",
     "cleared": "Gespeicherte Zugangsdaten für {{serverName}} entfernt",

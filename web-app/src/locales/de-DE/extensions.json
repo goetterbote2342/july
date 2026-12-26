@@ -48,8 +48,8 @@
     "network": {
       "title": "Mit {{host}} verbinden",
       "description": "Anfragen an diesen Host senden und die Antworten lesen.",
-      "localServers": "Schließt Server auf diesem Computer auf jedem Port ein: localhost und 127.0.0.1 über http oder https, andere lokale Adressen wie ::1 nur über https. Jans eigener lokaler API-Server ist immer gesperrt.",
-      "localPorts": "Umfasst jeden Port dieses Hosts über http oder https, außer Jans eigenem lokalem API-Server, der immer gesperrt ist."
+      "localServers": "Schließt Server auf diesem Computer auf jedem Port ein: localhost und 127.0.0.1 über http oder https, andere lokale Adressen wie ::1 nur über https. Der eigene lokale API-Server von July ist immer gesperrt.",
+      "localPorts": "Umfasst jeden Port dieses Hosts über http oder https, außer dem eigenen lokalen API-Server von July, der immer gesperrt ist."
     },
     "providers": {
       "title": "Modellanbieter hinzufügen",
@@ -57,11 +57,11 @@
     },
     "tools": {
       "title": "Tools für Modelle hinzufügen",
-      "description": "Fügt Tools hinzu, die Modelle im Chat aufrufen können. Jeder Aufruf fragt weiterhin nach Deiner Freigabe."
+      "description": "Fügt Tools hinzu, die Modelle im Chat aufrufen können. Jeder Aufruf fragt weiterhin nach deiner Freigabe."
     },
     "conversationsRead": {
       "title": "Deine Unterhaltungen lesen",
-      "description": "Liest Deine Unterhaltungen und die darin enthaltenen Nachrichten."
+      "description": "Liest deine Unterhaltungen und die darin enthaltenen Nachrichten."
     },
     "conversationsWrite": {
       "title": "Deine Unterhaltungen ändern",
@@ -69,7 +69,7 @@
     },
     "chatHooks": {
       "title": "Nachrichten vor dem Senden ändern",
-      "description": "Schreibt den Text Deiner Nachrichten um, bevor sie das Modell erreichen."
+      "description": "Schreibt den Text deiner Nachrichten um, bevor sie das Modell erreichen."
     }
   },
   "cancel": "Abbrechen",
@@ -101,7 +101,7 @@
   },
   "origin": {
     "unverified": "Nicht bestätigt",
-    "unverifiedHint": "Diese Datei stammt nicht aus einem Index, den Du hinzugefügt hast. Installiere sie nur, wenn Du der Person vertraust, die sie Dir gegeben hat.",
+    "unverifiedHint": "Diese Datei stammt nicht aus einem Index, den du hinzugefügt hast. Installiere sie nur, wenn du der Person vertraust, die sie dir gegeben hat.",
     "sha512": "SHA-512: {{hash}}",
     "trustAuthor": "Ich vertraue dem Autor dieser Datei",
     "fromSource": "Aus {{source}}",
@@ -109,7 +109,7 @@
     "integrityCheckedUnsigned": "Integrität geprüft (unsignierte Quelle)",
     "verifiedBy": "Bestätigt durch {{source}}",
     "unsignedSource": "Unsignierte Quelle",
-    "unsignedSourceHint": "Dieser Index hat keinen festgeschriebenen Signaturschlüssel, daher belegt nichts, wer diesen Eintrag veröffentlicht hat. Installiere ihn nur, wenn Du dem Index vertraust.",
+    "unsignedSourceHint": "Dieser Index hat keinen festgeschriebenen Signaturschlüssel, daher belegt nichts, wer diesen Eintrag veröffentlicht hat. Installiere ihn nur, wenn du dem Index vertraust.",
     "trustSource": "Ich vertraue dem Autor und diesem Index"
   },
   "install": {
@@ -142,7 +142,7 @@
   },
   "sources": {
     "title": "Indexquellen",
-    "description": "Ein Index listet Erweiterungen, die Du installieren kannst. Füge nur Indizes hinzu, denen Du vertraust.",
+    "description": "Ein Index listet Erweiterungen, die du installieren kannst. Füge nur Indizes hinzu, denen du vertraust.",
     "none": "Noch keine Quellen. Füge eine Index-URL hinzu, um ihre Erweiterungen zu durchsuchen.",
     "url": "Index-URL",
     "name": "Name",
@@ -151,7 +151,7 @@
     "remove": "{{name}} entfernen",
     "removeKeyed": {
       "title": "{{name}} und den zugehörigen Signaturschlüssel entfernen?",
-      "description": "Der festgeschriebene Schlüssel wird mit entfernt. Wenn Du diesen Index später ohne Schlüssel erneut hinzufügst, werden seine Einträge nicht mehr per Signatur geprüft. Installierte Erweiterungen bleiben installiert. Festgeschriebener Schlüssel:",
+      "description": "Der festgeschriebene Schlüssel wird mit entfernt. Wenn du diesen Index später ohne Schlüssel erneut hinzufügst, werden seine Einträge nicht mehr per Signatur geprüft. Installierte Erweiterungen bleiben installiert. Festgeschriebener Schlüssel:",
       "confirm": "Quelle entfernen"
     },
     "removedPin": {
@@ -163,12 +163,12 @@
       "unreadable": "Die gespeicherten Quellen konnten nicht gelesen werden, daher wird keine aufgeführt. Die vorherige Datei wurde unter {{path}} aufbewahrt."
     },
     "keyPinned": "Signaturschlüssel festgeschrieben",
-    "unsignedHint": "Kein Signaturschlüssel festgeschrieben: Installationen aus diesem Index brauchen Deine ausdrückliche Zustimmung.",
+    "unsignedHint": "Kein Signaturschlüssel festgeschrieben: Installationen aus diesem Index brauchen deine ausdrückliche Zustimmung.",
     "rotate": {
       "offer": "Dieser Index kündigt einen neuen Signaturschlüssel an.",
       "review": "Neuen Schlüssel prüfen",
       "title": "Signaturschlüssel von {{name}} ändern?",
-      "description": "Der mit Deinem festgeschriebenen Schlüssel signierte Index nennt einen neuen Schlüssel, mit dem er künftig signiert wird. Nach Deiner Zustimmung werden nur noch mit dem neuen Schlüssel signierte Indizes akzeptiert. Stimme nur zu, wenn Du diesen Wechsel erwartet hast.",
+      "description": "Der mit deinem festgeschriebenen Schlüssel signierte Index nennt einen neuen Schlüssel, mit dem er künftig signiert wird. Nach deiner Zustimmung werden nur noch mit dem neuen Schlüssel signierte Indizes akzeptiert. Stimme nur zu, wenn du diesen Wechsel erwartet hast.",
       "current": "Festgeschriebener Schlüssel",
       "next": "Neuer Schlüssel",
       "confirm": "Neuen Schlüssel festschreiben"

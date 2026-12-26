@@ -181,7 +181,7 @@
   "newThread": "Neuer Thread",
   "noResultsFound": "Keine Ergebnisse gefunden",
   "noThreadsYet": "Keine Threads bisher",
-  "noThreadsYetDesc": "Starte eine neue Unterhaltung, um Deinen Threadverlauf hier anzuzeigen.",
+  "noThreadsYetDesc": "Starte eine neue Unterhaltung, um deinen Threadverlauf hier anzuzeigen.",
   "downloads": "Downloads",
   "downloading": "Wird heruntergeladen",
   "uploadingAttachments": "Anhänge werden hochgeladen…",
@@ -219,7 +219,7 @@
   "threadTitle": "Thread-Titel",
   "deleteAllThreads": "Alle Threads löschen",
   "allThreadsUnfavorited": "Alle Threads defavorisieren",
-  "deleteAllThreadsConfirm": "Bist Du sicher, dass Du alle Threads löschen möchtest? Diese Aktion kann nicht rückgängig gemacht werden.",
+  "deleteAllThreadsConfirm": "Bist du sicher, dass du alle Threads löschen möchtest? Diese Aktion kann nicht rückgängig gemacht werden.",
   "addProvider": "Anbieter hinzufügen",
   "addOpenAIProvider": "OpenAI Anbieter hinzufügen",
   "enterNameForProvider": "Gib einen Namen ein für den Anbieter",
@@ -248,10 +248,10 @@
   "success": "Erfolg",
   "warning": "Warnung",
   "conversationNotAvailable": "Konversation nicht verfügbar",
-  "conversationNotAvailableDescription": "Die Konversation, auf die Du zugreifen möchtest, ist nicht verfügbar oder wurde gelöscht.",
+  "conversationNotAvailableDescription": "Die Konversation, auf die du zugreifen möchtest, ist nicht verfügbar oder wurde gelöscht.",
   "temporaryChat": "Temporärer Chat",
-  "temporaryChatTooltip": "Temporärer Chat erscheint nicht in Deinem Verlauf",
-  "noResultsFoundDesc": "Wir haben keinen Chat gefunden, der Deiner Suche entspricht. Versuche es mit anderen Stichwörtern.",
+  "temporaryChatTooltip": "Temporärer Chat erscheint nicht in deinem Verlauf",
+  "noResultsFoundDesc": "Wir haben keinen Chat gefunden, der deiner Suche entspricht. Versuche es mit anderen Stichwörtern.",
   "searchModels": "Suche Modelle...",
   "searchStyles": "Suche Styles...",
   "createAssistant": "Assistenten anlegen",
@@ -305,21 +305,21 @@
   "outOfContextError": {
     "truncateInput": "Input verkleinern",
     "title": "Kontextfenster überschritten",
-    "description": "Dieser Chat nähert sich dem Gedächtnis-Limit der KI, wie ein volles Whiteboard. Wir können das Gedächtnisfenster (Kontextgröße genannt) vergrößern, damit sie sich an mehr erinnern kann — das kann mehr Speicher Deines Rechners kosten. Wir können die Eingabe auch kürzen, sodass sie einen Teil des Chatverlaufs vergisst und Platz für neue Nachrichten entsteht.",
-    "increaseContextSizeDescription": "Möchtest Du die Kontextgröße erhöhen?",
+    "description": "Dieser Chat nähert sich dem Gedächtnis-Limit der KI, wie ein volles Whiteboard. Wir können das Gedächtnisfenster (Kontextgröße genannt) vergrößern, damit sie sich an mehr erinnern kann — das kann mehr Speicher deines Rechners kosten. Wir können die Eingabe auch kürzen, sodass sie einen Teil des Chatverlaufs vergisst und Platz für neue Nachrichten entsteht.",
+    "increaseContextSizeDescription": "Möchtest du die Kontextgröße erhöhen?",
     "increaseContextSize": "Kontextgröße erhöhen"
   },
   "toolApproval": {
     "title": "Anfrage für Werkzeugnutzung",
     "description": "Der Assistant möchte <strong>{{toolName}}</strong> verwenden",
-    "securityNotice": "Erlaube nur die Nutzung von Werkzeugen, denen Du vertraust. Werkzeuge können auf Deine Daten und Dein System zugreifen.",
+    "securityNotice": "Erlaube nur die Nutzung von Werkzeugen, denen du vertraust. Werkzeuge können auf deine Daten und dein System zugreifen.",
     "deny": "Ablehnen",
     "allowOnce": "Einmal erlauben",
     "alwaysAllow": "Immer erlauben"
   },
   "deleteModel": {
     "title": "Modell löschen: {{modelId}}",
-    "description": "Bist Du sicher, dass Du dieses Modell löschen möchtest? Diese Aktion kann nicht rückgängig gemacht werden.",
+    "description": "Bist du sicher, dass du dieses Modell löschen möchtest? Diese Aktion kann nicht rückgängig gemacht werden.",
     "success": "Modell {{modelId}} wurde permanent gelöscht.",
     "cancel": "Abbrechen",
     "delete": "Löschen"
@@ -329,7 +329,7 @@
     "description": "Lösche diesen Anbieter und alle seine Modelle. Diese Aktion kann nicht rückgängig gemacht werden.",
     "success": "Anbieter {{provider}} wurde permanent gelöscht.",
     "confirmTitle": "Anbieter löschen: {{provider}}",
-    "confirmDescription": "Bist Du sicher, dass Du diesen Anbieter löschen möchtest? Diese Aktion kann nicht rückgängig gemacht werden.",
+    "confirmDescription": "Bist du sicher, dass du diesen Anbieter löschen möchtest? Diese Aktion kann nicht rückgängig gemacht werden.",
     "cancel": "Abbrechen",
     "delete": "Löschen"
   },
@@ -373,7 +373,7 @@
   "dialogs": {
     "changeDataFolder": {
       "title": "Speicherort des Datenordners ändern",
-      "description": "Bist Du sicher den Speicherort des Datenordners zu ändern? Dies wird alle Daten zum neuen Speicherort verschieben und anschließend die Anwendung neu starten.",
+      "description": "Bist du sicher den Speicherort des Datenordners zu ändern? Dies wird alle Daten zum neuen Speicherort verschieben und anschließend die Anwendung neu starten.",
       "currentLocation": "Aktueller Speicherort:",
       "newLocation": "Neuer Speicherort:",
       "cancel": "Abbrechen",
@@ -384,7 +384,7 @@
       "description": "{{count}} Unterhaltungen in \"{{projectName}}\" werden gelöscht. Das lässt sich nicht rückgängig machen."
     },
     "deleteThread": {
-      "description": "Bist Du sicher, dass Du diesen Thread löschen möchtest? Diese Aktion kann nicht rückgängig gemacht werden."
+      "description": "Bist du sicher, dass du diesen Thread löschen möchtest? Diese Aktion kann nicht rückgängig gemacht werden."
     },
     "editMessage": {
       "title": "Nachricht bearbeiten"
@@ -423,7 +423,7 @@
     "enterProjectName": "Projektname eingeben...",
     "noProjectsAvailable": "Keine Projekte verfügbar",
     "noProjectsYet": "Noch keine Projekte",
-    "noProjectsYetDesc": "Starte ein neues Projekt, indem Du auf die Schaltfläche Projekt hinzufügen klickst.",
+    "noProjectsYetDesc": "Starte ein neues Projekt, indem du auf die Schaltfläche Projekt hinzufügen klickst.",
     "projectNotFound": "Projekt nicht gefunden",
     "projectNotFoundDesc": "Das gesuchte Projekt existiert nicht oder wurde gelöscht.",
     "selectAssistant": "Assistent auswählen",
@@ -436,7 +436,7 @@
       "title": "Projekt löschen",
       "permanentDelete": "Dadurch werden \"{{projectName}}\" und alle zugehörigen Unterhaltungen dauerhaft gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.",
       "permanentDeleteWarning": "Diese Aktion wird ALLE Threads innerhalb des Projekts permanent löschen!",
-      "saveThreadsAdvice": "Um Threads zu speichern, verschiebe sie zu Deiner Threadliste oder zu einem anderen Projekt, bevor Du löschst.",
+      "saveThreadsAdvice": "Um Threads zu speichern, verschiebe sie zu deiner Threadliste oder zu einem anderen Projekt, bevor du löschst.",
       "starredWarning": "Du hast noch favorisierte Threads innerhalb des Projekts.",
       "deleteButton": "Löschen",
       "successWithName": "Projekt \"{{projectName}}\" erfolgreich gelöscht",
@@ -492,11 +492,11 @@
   "toast": {
     "allThreadsUnfavorited": {
       "title": "Alle Threads De-Favorisieren",
-      "description": "Alle Deine Threads wurden defavorisiert."
+      "description": "Alle deine Threads wurden defavorisiert."
     },
     "deleteAllThreads": {
       "title": "Alle Threads löschen",
-      "description": "Alle Deine Threads wurden permanent gelöscht."
+      "description": "Alle deine Threads wurden permanent gelöscht."
     },
     "renameThread": {
       "title": "Thread umbenennen",
@@ -551,11 +551,11 @@
     "openLogs": "Protokolle öffnen",
     "downloadTokenRequired": {
       "title": "Hugging-Face-Token erforderlich",
-      "description": "Dieses Modell braucht ein Hugging-Face-Zugriffstoken. Hinterlege Dein Token in den Einstellungen und versuche es erneut."
+      "description": "Dieses Modell braucht ein Hugging-Face-Zugriffstoken. Hinterlege dein Token in den Einstellungen und versuche es erneut."
     },
     "downloadLicenseRequired": {
       "title": "Modelllizenz auf Hugging Face akzeptieren",
-      "description": "Du musst die Lizenz des Modells auf seiner Hugging-Face-Seite akzeptieren, bevor Du es herunterladen kannst."
+      "description": "Du musst die Lizenz des Modells auf seiner Hugging-Face-Seite akzeptieren, bevor du es herunterladen kannst."
     },
     "downloadRateLimited": {
       "title": "Von Hugging Face gedrosselt",
@@ -656,7 +656,7 @@
   "files": {
     "chunksCount": "{{count}} Abschnitte",
     "title": "Dateien",
-    "empty": "Dateien, die Du anhängst, und Dateien, die der Agent erstellt, erscheinen hier.",
+    "empty": "Dateien, die du anhängst, und Dateien, die der Agent erstellt, erscheinen hier.",
     "a11y": "Dateien: {{count}}",
     "attachments": "Anhänge",
     "notImported": "nicht im Arbeitsbereich"
@@ -717,7 +717,7 @@
   "skillsUsedLabel": "Verwendete Skills",
   "skillsUsed": "Verwendete Skills: {{skills}}",
   "artifactsAll": "Alle",
-  "artifactsEmpty": "Noch nichts erstellt. Dateien, die in Deinen Unterhaltungen entstehen, erscheinen hier.",
+  "artifactsEmpty": "Noch nichts erstellt. Dateien, die in deinen Unterhaltungen entstehen, erscheinen hier.",
   "artifactsNoMatch": "Keine Artefakte passen zum Filter.",
   "artifactsSearch": "Artefakte durchsuchen",
   "artifactsShowMore": "{{count}} weitere anzeigen",
@@ -725,8 +725,8 @@
     "readsFrom": "Arbeitet in",
     "writable": "lesen & schreiben",
     "footnote": "Der Agent liest und bearbeitet diesen Ordner direkt. Prüfe im Diff-Bereich, was sich geändert hat.",
-    "chatFootnote": "July liest diesen Ordner frei und fragt Dich vor jeder Änderung und jedem Befehl, der darin ausgeführt wird.",
-    "footnoteEmpty": "Hänge einen Ordner an, damit der Agent an Deinem Projekt arbeiten kann. Er kann Dateien darin lesen und bearbeiten.",
+    "chatFootnote": "July liest diesen Ordner frei und fragt dich vor jeder Änderung und jedem Befehl, der darin ausgeführt wird.",
+    "footnoteEmpty": "Hänge einen Ordner an, damit der Agent an deinem Projekt arbeiten kann. Er kann Dateien darin lesen und bearbeiten.",
     "attach": "Ordner anhängen",
     "change": "Ordner wechseln",
     "detach": "Ordner lösen",
@@ -748,19 +748,19 @@
     "sandbox": {
       "first": "Schreibe ein Python-Skript, das Dateien nach ihrem Aufnahmedatum umbenennt",
       "second": "Baue aus einer CSV, die ich einfüge, ein einseitiges Dashboard",
-      "third": "Entwirf eine README für ein Projekt, das ich Dir beschreibe"
+      "third": "Entwirf eine README für ein Projekt, das ich dir beschreibe"
     },
     "folder": {
       "first": "Erkläre, wie {{folder}} aufgebaut ist",
       "second": "Finde alle TODOs in {{folder}} und gruppiere sie nach Bereich",
-      "third": "Schreibe Tests für den Teil von {{folder}}, auf den ich Dich zeige"
+      "third": "Schreibe Tests für den Teil von {{folder}}, auf den ich dich zeige"
     }
   },
   "sandbox": {
     "noTerminal": "Kein Terminal",
     "a11y": "Das Ausführen von Befehlen ist abgeschaltet. Details.",
     "title": "Das Ausführen von Befehlen ist abgeschaltet",
-    "body": "July lässt den Agenten Shell-Befehle nur ausführen, wenn Dein System sie einsperren kann. Hier ist keine Sandbox verfügbar, daher kann der Agent Dateien in seiner Sandbox lesen, schreiben und bearbeiten — aber nichts ausführen.",
+    "body": "July lässt den Agenten Shell-Befehle nur ausführen, wenn dein System sie einsperren kann. Hier ist keine Sandbox verfügbar, daher kann der Agent Dateien in seiner Sandbox lesen, schreiben und bearbeiten — aber nichts ausführen.",
     "fixLinux": "Unter Linux kommt bubblewrap zum Einsatz. Installiere es und starte July neu.",
     "fixMac": "macOS nutzt die eingebaute Sandbox unter /usr/bin/sandbox-exec. Starte July neu, sobald sie verfügbar ist.",
     "fixWindows": "Windows nutzt AppContainer. Starte July neu, um es erneut zu versuchen.",
@@ -798,7 +798,7 @@
   "submit": "Absenden",
   "coworkSync": {
     "journalUnreadableTitle": "Einige importierte Cowork-Unterhaltungen sind ausgeblendet",
-    "journalUnreadableDescription": "July kann seine Löschliste nicht lesen. Unterhaltungen aus einer älteren Version bleiben daher ausgeblendet, damit bereits gelöschte nicht wiederhergestellt werden, und das Löschen von Cowork-Unterhaltungen ist vorübergehend gesperrt. Deine Daten sind unverändert. So stellst Du den Normalzustand her: Beende July zuerst vollständig, denn July schreibt settings.json während der Laufzeit aus dem Speicher neu und würde Deine Änderung rückgängig machen. Korrigiere oder entferne dann den Eintrag 'cowork_deleted_ids' in settings.json. Wenn Du ihn entfernst, werden alle importierten Unterhaltungen wiederhergestellt, auch bereits gelöschte.",
+    "journalUnreadableDescription": "July kann seine Löschliste nicht lesen. Unterhaltungen aus einer älteren Version bleiben daher ausgeblendet, damit bereits gelöschte nicht wiederhergestellt werden, und das Löschen von Cowork-Unterhaltungen ist vorübergehend gesperrt. Deine Daten sind unverändert. So stellst du den Normalzustand her: Beende July zuerst vollständig, denn July schreibt settings.json während der Laufzeit aus dem Speicher neu und würde deine Änderung rückgängig machen. Korrigiere oder entferne dann den Eintrag 'cowork_deleted_ids' in settings.json. Wenn du ihn entfernst, werden alle importierten Unterhaltungen wiederhergestellt, auch bereits gelöschte.",
     "missingThreadTitle": "Eine Cowork-Unterhaltung konnte nicht gespeichert werden",
     "missingThreadDescription": "Der gespeicherte Thread fehlt, daher werden Änderungen nicht mehr gespeichert. Du kannst ihn weiterhin lesen, exportieren oder löschen.",
     "writeRefusedTitle": "Eine Cowork-Unterhaltung kann nicht gespeichert werden",
@@ -872,7 +872,7 @@
     "addFolderAction": "Ordner hinzufügen"
   },
   "conversationScope": {
-    "folderSelectModel": "Wähle ein Modell mit Werkzeugunterstützung, bevor Du Ordnerzugriff hinzufügst.",
+    "folderSelectModel": "Wähle ein Modell mit Werkzeugunterstützung, bevor du Ordnerzugriff hinzufügst.",
     "folderUnsupported": "Dieses Modell kann keine Werkzeuge nutzen, daher lässt sich kein Ordner hinzufügen. Normales Chatten funktioniert weiterhin.",
     "removeProject": "Projektauswahl entfernen",
     "temporary": "Ein temporärer Chat behält keinen Ordnerzugriff."
@@ -893,7 +893,7 @@
     "noProgress": "Schritte erscheinen, sobald July arbeitet.",
     "noFiles": "Dateien erscheinen hier."
   },
-  "artifactsLibraryDescription": "Dateien aus all Deinen Unterhaltungen an einem Ort.",
+  "artifactsLibraryDescription": "Dateien aus all deinen Unterhaltungen an einem Ort.",
   "artifactsLibraryCount_one": "{{count}} Datei",
   "artifactsLibraryCount_other": "{{count}} Dateien",
   "artifactsLibraryFilter": "Nach Dateityp filtern",
@@ -913,7 +913,7 @@
     },
     "unreadable-sidecar": {
       "title": "Der Verlauf dieser Aufgabe kann nicht gelesen werden",
-      "body": "Der gespeicherte Verlauf dieser Aufgabe ist beschädigt oder stammt aus einer neueren Version von Jan. Deshalb wird sie schreibgeschützt angezeigt und nie überschrieben."
+      "body": "Der gespeicherte Verlauf dieser Aufgabe ist beschädigt oder stammt aus einer neueren Version von July. Deshalb wird sie schreibgeschützt angezeigt und nie überschrieben."
     },
     "missing-thread": {
       "title": "Diese Aufgabe wurde aus dem Speicher entfernt",
@@ -950,16 +950,17 @@
       "body": "{{name}} ist bereit."
     },
     "error": {
-      "title": "Jans Aufgabe fehlgeschlagen",
+      "title": "July-Aufgabe fehlgeschlagen",
       "body": "{{name}} wurde mit einem Fehler beendet."
     },
     "approval": {
-      "title": "July braucht Deine Freigabe",
-      "body": "{{name}} wartet auf Deine Freigabe für einen Tool-Aufruf."
+      "title": "July braucht deine Freigabe",
+      "body": "{{name}} wartet auf deine Freigabe für einen Tool-Aufruf."
     },
     "cancel": {
-      "title": "Jans Aufgabe abgebrochen",
+      "title": "July-Aufgabe abgebrochen",
       "body": "{{name}} wurde abgebrochen."
     }
-  }
+  },
+  "sortModelsByName": "Modelle nach Namen sortieren"
 }

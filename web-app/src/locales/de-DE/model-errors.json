@@ -1,7 +1,7 @@
 {
   "title": "Kontextfenster überschritten",
   "description": "Dieser Chat erreicht das KI Speicher Limit. Wir können das Speicherfenster vergrößern (auch Kontextgröße genannt), so dass sich die KI an mehr erinnern kann, aber dies erfordert es mehr Speicher zu verwenden. Um Platz zu schaffen können wir auch den Input verkleinern, was bedeutet, dass die KI einen Teil seiner Chat-Historie vergisst.",
-  "increaseContextSizeDescription": "Möchtest Du die Kontextgröße erhöhen?",
+  "increaseContextSizeDescription": "Möchtest du die Kontextgröße erhöhen?",
   "truncateInput": "Input verkleinern",
   "increaseContextSize": "Kontextgröße erhöhen",
   "lastRequestOverflowed": "Die letzte Anfrage hat das Kontextfenster überschritten.",
@@ -19,7 +19,7 @@
     "MODEL_DOES_NOT_FIT": "Dieses Modell passt nicht auf dieses Gerät, selbst mit der kleinsten Kontextgröße, die Fit nutzen darf. Ein kleineres Modell oder eine kleinere Quantisierung lässt sich laden.",
     "ENGINE_STOPPED": "Die llama.cpp-Engine wurde unerwartet beendet. Erneutes Senden der Nachricht startet sie wieder; wenn sie immer wieder stoppt, können Sicherheitssoftware oder der GPU-Treiber die Ursache sein.",
     "ENGINE_UNREACHABLE": "Die llama.cpp-Engine läuft, aber July kann sie auf diesem Computer (127.0.0.1) nicht erreichen. Möglicherweise blockieren ein VPN, ein Proxy oder Sicherheitssoftware lokale Verbindungen.",
-    "UNSUPPORTED_CPU": "Lokale Modelle werden auf dem Prozessor dieses Computers nicht unterstützt. Jans lokale Engine ist für Apple-Silicon-Macs (M1 oder neuer) gebaut und kann deshalb auf einem Intel-Mac nicht starten. Cloud- und benutzerdefinierte Anbieter funktionieren weiterhin.",
+    "UNSUPPORTED_CPU": "Lokale Modelle werden auf dem Prozessor dieses Computers nicht unterstützt. Die lokale Engine von July ist für Apple-Silicon-Macs (M1 oder neuer) gebaut und kann deshalb auf einem Intel-Mac nicht starten. Cloud- und benutzerdefinierte Anbieter funktionieren weiterhin.",
     "INVALID_ARGUMENT": "Eine der Einstellungen des Modells ist ungültig.",
     "IO_ERROR": "Beim Starten des Modells konnte eine Datei nicht gelesen oder geschrieben werden.",
     "INTERNAL_ERROR": "Beim Starten des Modells ist in July etwas schiefgegangen."
@@ -36,5 +36,10 @@
   "serverStartModelFailed": "Modell konnte nicht gestartet werden",
   "serverStartFailed": "Server konnte nicht gestartet werden",
   "copyDiagnostics": "Diagnosedaten kopieren",
-  "diagnosticsCopied": "Diagnosedaten kopiert. Füge sie in Deinen Fehlerbericht ein."
+  "diagnosticsCopied": "Diagnosedaten kopiert. Füge sie in deinen Fehlerbericht ein.",
+  "azureEndpointMissing": "Kein Endpunkt für {{provider}} konfiguriert. Lege die Basis-URL unter Einstellungen > Modellanbieter fest.",
+  "rateLimited": "Das Anfragelimit des Anbieters wurde erreicht: {{reason}}",
+  "rateLimitRetrying": "Erneuter automatischer Versuch in {{seconds}} s ({{attempt}} von {{max}})",
+  "rateLimitCancelRetry": "Nicht erneut versuchen",
+  "rateLimitGaveUp": "July hat das automatische Wiederholen eingestellt. Warte eine Minute und generiere erneut, oder erhöhe bei deinem Anbieter das Tokens-pro-Minute-Kontingent dieser Bereitstellung (bei Azure im Portal „Azure AI Foundry“)."
 }
