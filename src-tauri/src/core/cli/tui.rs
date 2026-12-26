@@ -14127,11 +14127,16 @@ fn strip_system_xml_tags(text: &str) -> String {
 /// (`65;50;42M`) is delivered as ordinary text -- the tokens in #8813. The
 /// same leak shows up with a truncated CSI prefix (`[<...`, `<...`, or 8-bit
 /// CSI `0x9b<...`). Match the full form and every truncated prefix so none of
-/// them type into the composer.
+/// them type into the composer. A bare payload without a `<` prefix is only a
+/// mouse press (uppercase `M`); ANSI color codes end in lowercase `m`
+/// (`ESC[38;5;196m`), so bare lowercase must stay text.
 fn sgr_mouse_report_re() -> &'static regex::Regex {
     static RE: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
     RE.get_or_init(|| {
-        regex::Regex::new(r"(?:\x1b\[<|\x9b<|\[<|<)?\d{1,3};\d{1,4};\d{1,4}[Mm]").unwrap()
+        regex::Regex::new(
+            r"(?:\x1b\[<|\x9b<|\[<|<)\d{1,3};\d{1,4};\d{1,4}[Mm]|\d{1,3};\d{1,4};\d{1,4}M",
+        )
+        .unwrap()
     })
 }
 
@@ -46399,11 +46404,21 @@ fn a() {}
 
     /// Orphaned SGR mouse payloads (`65;50;42M`) and the same token with a
     /// truncated CSI prefix must not survive as text. Vietnamese (and any
-    /// other real typing) is unchanged.
+    /// other real typing) is unchanged, and ANSI color codes survive because
+    /// a bare payload is only a press (`M`), not a color (`m`).
     #[test]
     fn sgr_mouse_reports_are_stripped_from_text() {
         assert_eq!(super::strip_sgr_mouse_reports("65;50;42M"), "");
-        assert_eq!(super::strip_sgr_mouse_reports("0;10;20m"), "");
+        assert_eq!(
+            super::strip_sgr_mouse_reports("\x1b[<0;10;20m"),
+            "",
+            "prefixed release still matches"
+        );
+        assert_eq!(
+            super::strip_sgr_mouse_reports("0;10;20m"),
+            "0;10;20m",
+            "a bare lowercase m is an ANSI color, not a mouse report"
+        );
         assert_eq!(super::strip_sgr_mouse_reports("\x1b[<65;50;42M"), "");
         assert_eq!(super::strip_sgr_mouse_reports("\u{9b}<32;8;12M"), "");
         assert_eq!(super::strip_sgr_mouse_reports("[<65;59;29M"), "");
@@ -46413,6 +46428,14 @@ fn a() {}
             "helloworld"
         );
         assert_eq!(super::strip_sgr_mouse_reports("65;50;42M65;59;29M"), "");
+        assert_eq!(
+            super::strip_sgr_mouse_reports("\x1b[38;5;196mred\x1b[0m"),
+            "\x1b[38;5;196mred\x1b[0m"
+        );
+        assert_eq!(
+            super::strip_sgr_mouse_reports("\x1b[38;5;196mred\x1b[0m\x1b[<65;50;42M"),
+            "\x1b[38;5;196mred\x1b[0m"
+        );
         assert_eq!(
             super::strip_sgr_mouse_reports("xin chào Nguyễn"),
             "xin chào Nguyễn"
@@ -46484,6 +46507,22 @@ fn a() {}
             Event::Paste("xin chào\x1b[<65;50;42M Nguyễn".into()),
         );
         assert_eq!(app.input, "xin chào Nguyễn");
+    }
+
+    /// ANSI color sequences survive both char-by-char typing and bracketed
+    /// paste; their lowercase `m` must not be mistaken for a mouse release.
+    #[test]
+    fn ansi_color_codes_survive_typing_and_pasting() {
+        let colored = "\x1b[38;5;196mred\x1b[0m";
+        let mut app = test_app();
+        for c in colored.chars() {
+            app.input_insert(c);
+        }
+        assert_eq!(app.input, colored, "typing must keep color codes");
+
+        let mut app = test_app();
+        route_paste_event(&mut app, Event::Paste(colored.into()));
+        assert_eq!(app.input, colored, "pasting must keep color codes");
     }
 
     #[tokio::test]

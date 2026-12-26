@@ -44,7 +44,7 @@ This file summarises the changes. The git history is the complete record.
   - A custom Jinja chat template's textarea can be resized and grown, so long templates are visible (by vjymisal0 in janhq/jan#8684).
   - A Cyrillic system prompt no longer panics when the Anthropic billing header is stripped (by tzh476 in janhq/jan#8685).
   - Stray SGR mouse report text no longer types into the CLI composer (by gokay-ai in janhq/jan#8869).
-  - GPU Layers is applied even when Fit is on; Fit only fills the value when none is set (by gokay-ai in janhq/jan#8901).
+  - A GPU Layers value that was saved but ignored while Fit is on now takes effect, so a model that relied on Fit can run out of memory until its own value is cleared (by gokay-ai in janhq/jan#8901).
   - The Local API server's port-in-use error names the program holding the port and its PID, and says July (by rohitjose in janhq/jan#9522).
 - New, from open pull requests on Jan:
   - The assistant instructions editor can be expanded (by Alpha-dev-code in janhq/jan#9780).

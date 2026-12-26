@@ -274,7 +274,7 @@ fn find_process_using_port_unix(port: u16) -> Option<ProcessUsingPort> {
     use std::process::Command;
 
     let output = Command::new("lsof")
-        .args(["-i", &format!(":{}", port)])
+        .args(["-nP", &format!("-iTCP:{}", port), "-sTCP:LISTEN"])
         .output()
         .ok()?;
 
