@@ -42,6 +42,7 @@ This file summarises the changes. The git history is the complete record.
   - Models are listed by name in the model picker and on the provider pages, with a button to go back to the provider's own order (by harappa in janhq/jan#9215).
   - A Cowork task can be added to a project, or removed from one, from its menu in the sidebar (by dariuszkowalski-com in janhq/jan#9855).
   - Conversations on a project's page show when they were last active (by dariuszkowalski-com in janhq/jan#9870).
+  - The German (de-DE) translation is complete for the app and guarded by tests that keep English copy from creeping back in; only the Jan import stays in English (janhq/jan#9805; fix by goetterbote2342 in #86).
 
 ## 0.0.2
 
