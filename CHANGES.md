@@ -9,6 +9,7 @@ This file summarises the changes. The git history is the complete record.
 ## Unreleased
 
 - llama.cpp moves from b13264 to b13368 (version 1.2.0), which adds support for Clef 2 models and the PTQ1_0 format (by MarzouqKhan in #92).
+- An attached file whose name contains a comma keeps its full name after the message is sent, edited or reloaded (by KentoYoung in #93).
 - More fixes for bugs reported on Jan that July shared:
   - MLX models see which tool call a result answers, so they use the result instead of making the same call again (fix by igorod0 in janhq/jan#9853).
   - MLX models imported from a folder are offered tools, like downloaded ones (fix by igorod0 in janhq/jan#9854).
@@ -54,6 +55,7 @@ This file summarises the changes. The git history is the complete record.
   - Models are listed by name in the model picker and on the provider pages, with a button to go back to the provider's own order (by harappa in janhq/jan#9215).
   - A Cowork task can be added to a project, or removed from one, from its menu in the sidebar (by dariuszkowalski-com in janhq/jan#9855).
   - Conversations on a project's page show when they were last active (by dariuszkowalski-com in janhq/jan#9870).
+  - The German (de-DE) translation is complete for the app and guarded by tests that keep English copy from creeping back in; only the Jan import stays in English (janhq/jan#9805; fix by goetterbote2342 in #86).
 
 ## 0.0.2
 
