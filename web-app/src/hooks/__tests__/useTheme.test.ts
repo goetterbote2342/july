@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { renderHook, act } from '@testing-library/react'
 import { checkOSDarkMode, getInitialSystemDark } from '../useTheme'
 
@@ -234,6 +236,63 @@ describe('useTheme', () => {
         activeTheme: 'light',
         isDark: false,
       })
+    })
+  })
+
+  describe('index.html initial theme splash', () => {
+    const indexHtml = readFileSync(
+      resolve(process.cwd(), 'web-app/index.html'),
+      'utf8'
+    )
+    const script = [
+      ...indexHtml.matchAll(/<script>([\s\S]*?)<\/script>/g),
+    ]
+      .map((m) => m[1])
+      .find((s) => s.includes('__JAN_INITIAL_THEME__'))!
+
+    const runSplash = () => {
+      document.documentElement.classList.remove('dark')
+      new Function(script)()
+      return document.documentElement.classList.contains('dark')
+    }
+
+    afterEach(() => {
+      delete window.__JAN_INITIAL_THEME__
+      localStorage.clear()
+      document.documentElement.classList.remove('dark')
+    })
+
+    it('prefers the splash mirror after the theme changed in the same run', () => {
+      localStorage.clear()
+      window.__JAN_INITIAL_THEME__ = {
+        activeTheme: 'light',
+        systemDark: false,
+        runId: 'run-1',
+      }
+      // First load of the run: the injected snapshot wins.
+      expect(runSplash()).toBe(false)
+
+      // Theme changed after startup: useTheme keeps the mirror current.
+      localStorage.setItem(
+        'splash-theme',
+        JSON.stringify({ activeTheme: 'dark', isDark: true })
+      )
+      expect(runSplash()).toBe(true)
+    })
+
+    it('lets a new run win over a stale splash mirror from the old one', () => {
+      localStorage.clear()
+      localStorage.setItem('initial-theme-run', 'old-run')
+      localStorage.setItem(
+        'splash-theme',
+        JSON.stringify({ activeTheme: 'light', isDark: false })
+      )
+      window.__JAN_INITIAL_THEME__ = {
+        activeTheme: 'dark',
+        systemDark: true,
+        runId: 'new-run',
+      }
+      expect(runSplash()).toBe(true)
     })
   })
 })

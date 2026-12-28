@@ -598,10 +598,19 @@ pub fn initial_theme_init_script() -> String {
         }
     }
 
+    // Changes on every app start, so the page can tell the first load of a
+    // run (where this injected snapshot is fresher than the splash mirror)
+    // from later windows and reloads (where useTheme keeps the mirror current).
+    let run_id = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis().to_string())
+        .unwrap_or_default();
+
     format!(
-        "window.__JAN_INITIAL_THEME__ = Object.freeze({{ activeTheme: {}, systemDark: {} }});",
+        "window.__JAN_INITIAL_THEME__ = Object.freeze({{ activeTheme: {}, systemDark: {}, runId: {} }});",
         serde_json::Value::String(active_theme),
-        system_dark
+        system_dark,
+        serde_json::Value::String(run_id)
     )
 }
 

@@ -29,6 +29,8 @@ declare global {
     __JAN_INITIAL_THEME__?: {
       activeTheme: 'light' | 'dark' | 'auto'
       systemDark: boolean | null
+      /** Changes on every app start; marks the injected snapshot's first load. */
+      runId?: string
     }
   }
 }
