@@ -9,6 +9,7 @@ This file summarises the changes. The git history is the complete record.
 ## Unreleased
 
   - Messages typed while a reply runs stay queued through a stopped, failed or length-limited turn and when leaving the thread; they go out as one message once the thread is idle again, and the next turn the user starts releases a held queue (by dariuszkowalski-com in janhq/jan#9871, ported in #128).
+  - In a Cowork task, a message typed while the task runs reaches the model at the next step instead of waiting for the task to end (by dariuszkowalski-com in janhq/jan#9872, ported in #129).
 
 ## 0.0.3
 
