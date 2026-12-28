@@ -6,6 +6,10 @@ July starts from Jan's `main` branch at commit [`49a84bd`](https://github.com/ju
 
 This file summarises the changes. The git history is the complete record.
 
+## Unreleased
+
+  - The sidebar has an Activity section listing conversations that are waiting, running or finished but not yet opened across all projects; project and thread rows show the same status (by dariuszkowalski-com in janhq/jan#9862, ported in #127).
+
 ## 0.0.3
 
 A pre-release, unsigned on macOS and Windows.
