@@ -126,6 +126,15 @@
     "addKey": "Schlüssel hinzufügen",
     "removeKey": "Schlüssel entfernen"
   },
+  "customHeaders": {
+    "title": "Eigene Anfrage-Header",
+    "description": "Werden mit jeder Anfrage an diesen Anbieter gesendet, auch beim Auflisten der Modelle. Nutze sie für Proxy- oder Gateway-Authentifizierung und Tracking-Header. Ein Header mit demselben Namen wie einer, den July selbst setzt, ersetzt diesen.",
+    "namePlaceholder": "Header-Name",
+    "valuePlaceholder": "Header-Wert",
+    "invalidName": "Header-Namen dürfen nur Buchstaben, Ziffern und !#$%&'*+-.^_`|~ enthalten",
+    "addHeader": "Header hinzufügen",
+    "removeHeader": "Header entfernen"
+  },
   "diagnostics": {
     "title": "Hardware-Prüfung",
     "description": "Führt jede llama.cpp-Operation auf deinen Geräten aus und prüft, ob die Ergebnisse stimmen. Hilfreich, wenn ein Modell nicht lädt oder schlechte Ausgaben liefert.",
