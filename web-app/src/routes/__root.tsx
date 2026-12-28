@@ -45,6 +45,7 @@ const AppLayout = () => {
         onOpenChange={setLeftPanel}
         defaultWidth={sidebarWidth}
         onWidthChange={setLeftPanelWidth}
+        keyboardShortcut={false}
       >
         <KeyboardShortcutsProvider />
         {/* Fake absolute panel top to enable window drag */}
