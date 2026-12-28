@@ -6,6 +6,10 @@ July starts from Jan's `main` branch at commit [`49a84bd`](https://github.com/ju
 
 This file summarises the changes. The git history is the complete record.
 
+## Unreleased
+
+  - The interface is available in Swedish (sv), including generated thread titles (by 0xNorin in janhq/jan#9833, ported in #119).
+
 ## 0.0.3
 
 A pre-release, unsigned on macOS and Windows.
