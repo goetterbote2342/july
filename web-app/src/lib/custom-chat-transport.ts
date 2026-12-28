@@ -1004,7 +1004,7 @@ export function formatMcpServerInstructions(
 }
 
 /** Most an overflow scales the estimate by (see `estimateCalibration`). */
-const MAX_OVERFLOW_CALIBRATION = 3
+export const MAX_OVERFLOW_CALIBRATION = 3
 
 export class CustomChatTransport implements ChatTransport<UIMessage> {
   public model: LanguageModel | null = null
