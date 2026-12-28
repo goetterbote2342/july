@@ -38,7 +38,7 @@
   "home": "主页",
   "cowork": "Cowork",
   "newSession": "新对话",
-  "artifacts": "交付",
+  "artifacts": "产物",
   "customize": "自定义",
   "newChat": "新对话",
   "newAgentChat": "新 agent 对话",
@@ -617,7 +617,6 @@
     "retry": "重试"
   },
   "agentSettings": "智能体",
-  "artifacts": "产物",
   "skills": "技能",
   "coworkSessionUnavailable": "此对话暂无可显示的内容。",
   "deleteSessionTitle": "删除会话？",
@@ -635,7 +634,13 @@
     "samplingParameters": "采样参数",
     "openAssistantSettings": "打开助手设置",
     "samplingSaveFailed": "无法保存采样参数，请重试。",
-    "context": "上下文：{{tokens}}"
+    "context": "上下文：{{tokens}}",
+    "queue": {
+      "edit": "点击编辑",
+      "clear_one": "清除 {{count}} 条排队消息",
+      "clear_other": "清除 {{count}} 条排队消息",
+      "stop": "停止生成"
+    }
   },
   "modelPicker": {
     "selectModel": "选择模型",
