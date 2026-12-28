@@ -28,6 +28,7 @@ const TITLE_LANGUAGE_NAMES: Record<string, string> = {
   pl: 'Polish',
   pt: 'Portuguese',
   ru: 'Russian',
+  sv: 'Swedish',
   vn: 'Vietnamese',
   zh: 'Chinese',
 }
