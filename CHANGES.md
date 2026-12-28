@@ -6,6 +6,11 @@ July starts from Jan's `main` branch at commit [`49a84bd`](https://github.com/ju
 
 This file summarises the changes. The git history is the complete record.
 
+## Unreleased
+
+  - A custom OpenAI-compatible server can be told how it sets reasoning — OpenAI's `reasoning_effort` or a chat-template kwarg — and which levels the model accepts; the chat gets a Reasoning choice and the assistant dialog a Reasoning parameter (by dariuszkowalski-com in janhq/jan#9863, ported in #117).
+  - Reasoning replayed to a custom Groq provider that can't take it is stripped (by remote-controlled-man in janhq/jan#9798, ported in #117).
+
 ## 0.0.3
 
 A pre-release, unsigned on macOS and Windows.
