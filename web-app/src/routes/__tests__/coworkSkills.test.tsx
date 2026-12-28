@@ -23,6 +23,7 @@ const backend = vi.hoisted(() => ({
     sink: CoworkRunner.StreamSink
     finish: () => void
   }[],
+  compactedWith: [] as string[],
 }))
 vi.mock('@tanstack/react-router', () => ({
   createFileRoute: () => (options: unknown) => options,
@@ -116,7 +117,12 @@ vi.mock('@/lib/coworkSubagentRegistry', () => ({
   listSubagents: async () => [],
 }))
 vi.mock('@/lib/model-factory', () => ({
-  ModelFactory: { createModel: async () => ({}) },
+  ModelFactory: {
+    createModel: async (id: string, provider: { provider: string }) => {
+      backend.compactedWith.push(`${provider.provider}/${id}`)
+      return {}
+    },
+  },
 }))
 vi.mock('@/lib/context-manager', async (original) => ({
   ...(await original<typeof import('@/lib/context-manager')>()),
@@ -318,6 +324,7 @@ beforeEach(() => {
   backend.files.clear()
   backend.stoppedBy = null
   backend.compacted = null
+  backend.compactedWith = []
   const browserStorage = new Map<string, string>()
   vi.stubGlobal('localStorage', {
     getItem: (key: string) => browserStorage.get(key) ?? null,
@@ -757,3 +764,36 @@ it('does not write a summary under a run that is still going', async () => {
   await act(async () => backend.runs[0].finish())
   expect(backend.received).toHaveLength(2)
 })
+
+it("compacts on the session's own model, not the composer's", async () => {
+  const { providers } = useModelProvider.getState()
+  useModelProvider.setState({
+    providers: [
+      ...providers,
+      {
+        provider: 'other',
+        active: true,
+        api_key: 'other',
+        models: [{ id: 'other-model', capabilities: ['tools'] }],
+        settings: [],
+      },
+    ],
+  })
+  const id = useCoworkSessions.getState().createSession()
+  useCoworkSessions.getState().setModel(id, {
+    provider: 'other',
+    id: 'other-model',
+  })
+  useCoworkSessions
+    .getState()
+    .setMessages(id, [
+      { id: 'u1', role: 'user', parts: [{ type: 'text', text: 'Question' }] },
+    ])
+  render(<CoworkPage />)
+  act(() => usePrompt.getState().setPrompt('/compact'))
+  fireEvent.click(screen.getByText('Send'))
+  await waitFor(() =>
+    expect(backend.compactedWith).toEqual(['other/other-model'])
+  )
+})
+
