@@ -6,6 +6,10 @@ July starts from Jan's `main` branch at commit [`49a84bd`](https://github.com/ju
 
 This file summarises the changes. The git history is the complete record.
 
+## Unreleased
+
+  - A remote provider's settings page stores custom request headers, sent with every request to it, including model listing (by Rutvij97 in janhq/jan#9664, ported in #118).
+
 ## 0.0.3
 
 A pre-release, unsigned on macOS and Windows.
