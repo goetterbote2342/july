@@ -9,6 +9,7 @@ This file summarises the changes. The git history is the complete record.
 ## Unreleased
 
   - A chat with a remote model budgets its history against the model's context window (its setting, what the provider's model list reports, or what an overflow error revealed), counts tool schemas and reasoning in the estimate, clears older tool results before dropping messages, and shows where Auto Compact starts in the token counter; a model's Context Window can be set in its settings (by dariuszkowalski-com in janhq/jan#9864, ported in #131).
+  - While a reply streams, the context meter already shows the context it is adding (estimated thinking and reply tokens) until the provider reports the real usage at the end of the step (by dariuszkowalski-com in janhq/jan#9866, ported in #133).
 
 ## 0.0.3
 
