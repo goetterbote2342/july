@@ -6,6 +6,10 @@ July starts from Jan's `main` branch at commit [`49a84bd`](https://github.com/ju
 
 This file summarises the changes. The git history is the complete record.
 
+## Unreleased
+
+  - In the CLI, a queued permission request no longer covers the last lines of the transcript; the output it refers to stays visible above the prompt (by lumpen-mya in janhq/jan#9829, ported in #125).
+
 ## 0.0.3
 
 A pre-release, unsigned on macOS and Windows.
