@@ -6,6 +6,10 @@ July starts from Jan's `main` branch at commit [`49a84bd`](https://github.com/ju
 
 This file summarises the changes. The git history is the complete record.
 
+## Unreleased
+
+  - The boot splash paints in the app's theme from the first frame, using the persisted choice and, on Linux, the XDG portal color-scheme instead of flashing light first (by elevchyt in janhq/jan#9589, ported in #124).
+
 ## 0.0.3
 
 A pre-release, unsigned on macOS and Windows.
