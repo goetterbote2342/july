@@ -109,6 +109,7 @@ import { PING_OPEN } from '@/lib/coworkPing'
 import { paramsSettings } from '@/lib/predefinedParams'
 import { CHAT_SLOT_ID } from '@/constants/models'
 import { createStepMetadata, type TokenSpeedMeta } from '@/lib/stepMetadata'
+import { createStreamedTokenCounter } from '@/lib/streamed-tokens'
 
 export type TokenUsageCallback = (
   usage: LanguageModelUsage,
@@ -1696,6 +1697,7 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
     this.setLoadingModel(threadId, false)
     app.updateLiveTokenStats(undefined)
     app.updateThreadLiveTokenStats(threadId, undefined)
+    app.updateThreadStreamedTokens(threadId, undefined)
     if (app.currentStreamThreadId === threadId) {
       app.setCurrentStreamThreadId(undefined)
     }
@@ -2060,6 +2062,7 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
     useAppState.getState().updateThreadPromptProgress(threadId, undefined)
     useAppState.getState().updateLiveTokenStats(undefined)
     useAppState.getState().updateThreadLiveTokenStats(threadId, undefined)
+    useAppState.getState().updateThreadStreamedTokens(threadId, undefined)
 
     const defaultOutputCap = this.defaultMaxOutputTokens(providerId)
     const result = streamText({
@@ -2104,6 +2107,10 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
       earlierTokenSpeed(options.messages)
     )
     let firstStepFinished = false
+    // The context meter's estimate of what this request has streamed, until
+    // its usage arrives. Counted here, before the continuation prefix is
+    // prepended: that prefix was generated, and counted, by the stopped turn.
+    const streamedTokens = createStreamedTokenCounter()
 
     const uiStream = result.toUIMessageStream({
       // Usage and token speed, assembled by the one implementation every
@@ -2112,6 +2119,10 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
         if (part.type === 'finish-step' && !firstStepFinished) {
           firstStepFinished = true
           this.learnFromUsage(part.usage?.inputTokens)
+        }
+        const streamed = streamedTokens.onPart(part)
+        if (streamed && this.streamGeneration === myGeneration) {
+          useAppState.getState().updateThreadStreamedTokens(threadId, streamed)
         }
         return stepMetadata.onPart(part)
       },
