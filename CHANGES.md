@@ -6,6 +6,10 @@ July starts from Jan's `main` branch at commit [`49a84bd`](https://github.com/ju
 
 This file summarises the changes. The git history is the complete record.
 
+## Unreleased
+
+  - A Cowork run and a queued follow-up use their own session's sandbox workspace instead of the page's or the previous session's path (by dariuszkowalski-com in janhq/jan#9875, ported in #122).
+
 ## 0.0.3
 
 A pre-release, unsigned on macOS and Windows.
