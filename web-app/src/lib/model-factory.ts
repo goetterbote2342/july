@@ -36,6 +36,7 @@ export interface ModelParameters {
   max_output_tokens?: number
   max_context_tokens?: number
   auto_compact?: boolean
+  reasoning_level?: 'off' | 'low' | 'medium' | 'high' | 'xhigh'
   presence_penalty?: number
   frequency_penalty?: number
   stop_sequences?: string[]
@@ -205,6 +206,7 @@ const CLIENT_SIDE_PARAM_KEYS: ReadonlySet<string> = new Set([
   'ctx_len',
   'max_context_tokens',
   'auto_compact',
+  'reasoning_level',
 ])
 
 /**
@@ -730,6 +732,14 @@ export function modelPreservesReasoning(
     model.template_kwargs?.find((k) => k.name === 'preserve_thinking')
       ?.default === true
   )
+}
+
+function isGroqEndpoint(baseURL: string): boolean {
+  try {
+    return new URL(baseURL).hostname === 'api.groq.com'
+  } catch {
+    return false
+  }
 }
 
 /** Wraps `inner` to strip reasoning fields from assistant messages before send. */
@@ -1461,15 +1471,19 @@ export class ModelFactory {
           )
         : createCustomFetch(baseFetch, parameters, false, undefined, true)
 
-    // Groq's API rejects assistant `reasoning` fields, so it always strips
-    // regardless of the toggle; other providers honor the global setting.
-    if (provider.provider === 'groq' || shouldStripReasoningFromContext()) {
+    const baseURL = provider.base_url || 'https://api.openai.com/v1'
+    // Custom provider names can also point directly to Groq's strict API.
+    if (
+      provider.provider === 'groq' ||
+      isGroqEndpoint(baseURL) ||
+      shouldStripReasoningFromContext()
+    ) {
       fetchImpl = withAssistantReasoningStripped(fetchImpl)
     }
 
     const openAICompatible = createOpenAICompatible({
       name: provider.provider,
-      baseURL: provider.base_url || 'https://api.openai.com/v1',
+      baseURL,
       headers,
       includeUsage: true,
       fetch: fetchImpl,
