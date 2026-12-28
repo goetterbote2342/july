@@ -107,8 +107,8 @@
     "reasoningWireDefault": "Standard für diese Modellfamilie ({{wire}})",
     "reasoningWire": {
       "reasoning_effort": "Feld reasoning_effort (OpenAI, vLLM)",
-      "enable_thinking": "chat_template_kwargs.enable_thinking (Qwen3)",
-      "thinking": "chat_template_kwargs.thinking (DeepSeek V3.1)",
+      "enable_thinking": "Feld chat_template_kwargs.enable_thinking (Qwen3)",
+      "thinking": "Feld chat_template_kwargs.thinking (DeepSeek V3.1)",
       "none": "Keine: nichts senden"
     },
     "reasoningLevels": "Stufen, die das Modell akzeptiert. Eine nicht akzeptierte Stufe wird als die nächstliegende gesendet."
