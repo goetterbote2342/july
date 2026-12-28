@@ -6,6 +6,10 @@ July starts from Jan's `main` branch at commit [`49a84bd`](https://github.com/ju
 
 This file summarises the changes. The git history is the complete record.
 
+## Unreleased
+
+  - A streamed reply whose wire format is converted (Anthropic, Google, Responses) no longer loses characters or whole events when a network chunk splits a multi-byte character or a `data:` line (by b84330808 in janhq/jan#9704, ported in #123).
+
 ## 0.0.3
 
 A pre-release, unsigned on macOS and Windows.
