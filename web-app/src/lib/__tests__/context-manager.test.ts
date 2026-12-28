@@ -12,6 +12,8 @@ import {
   createToolStepBudget,
   toolOutputChars,
   clearedToolOutputNote,
+  estimatePrefillTokens,
+  fitContinuation,
   type ContextManagerConfig,
 } from '../context-manager'
 import { encodeToolImageSentinel } from '../tool-image-sentinel'
@@ -431,6 +433,90 @@ describe('compactMessages keeps its summary', () => {
     // budget; the re-trim drops it for the summary, so it must be summarized
     // too instead of vanishing between summary and kept.
     expect(prompts[0]).toContain('4 4 4')
+  })
+})
+
+describe('fitContinuation', () => {
+  // 800 tokens of history and prefill; each 350 characters are 100 tokens.
+  const config: ContextManagerConfig = {
+    maxContextTokens: 1000,
+    maxOutputTokens: 200,
+    autoCompact: false,
+  }
+  const history = [
+    makeMessage('u1', 'user', 'Q'.repeat(700)),
+    makeMessage('a1', 'assistant', 'A'.repeat(700)),
+    makeMessage('u2', 'user', 'continue the essay'),
+  ]
+
+  it('counts the prefill like an assistant message after the history', () => {
+    expect(
+      estimatePrefillTokens({
+        reasoning: 'R'.repeat(350),
+        text: 'T'.repeat(350),
+      })
+    ).toBe(
+      estimateMessageTokens({
+        id: 'x',
+        role: 'assistant',
+        parts: [
+          { type: 'reasoning', text: 'R'.repeat(350) },
+          { type: 'text', text: 'T'.repeat(350) },
+        ],
+      })
+    )
+  })
+
+  it('keeps the whole partial when it fits beside the history', () => {
+    const prefill = {
+      reasoning: 'R'.repeat(350),
+      text: 'T'.repeat(350),
+      extensionAuthor: 'acme',
+    }
+    expect(fitContinuation(history, config, 0, prefill)).toBe(prefill)
+  })
+
+  it('keeps the whole partial when trimming older history makes room', () => {
+    const prefill = { reasoning: 'R'.repeat(700), text: 'T'.repeat(700) }
+    expect(fitContinuation(history, config, 0, prefill)).toBe(prefill)
+  })
+
+  it('drops the reasoning when only the text fits', () => {
+    const prefill = {
+      reasoning: 'R'.repeat(3500),
+      text: 'T'.repeat(350),
+      extensionAuthor: 'acme',
+    }
+    expect(fitContinuation(history, config, 0, prefill)).toEqual({
+      reasoning: undefined,
+      text: 'T'.repeat(350),
+      extensionAuthor: 'acme',
+    })
+  })
+
+  it('counts the system prompt and tools beside the prefill', () => {
+    const prefill = { reasoning: 'R'.repeat(350), text: 'T'.repeat(350) }
+    expect(fitContinuation(history, config, 700, prefill)).toBeNull()
+  })
+
+  it('keeps the history whole without trimHistory', () => {
+    const prefill = { reasoning: 'R'.repeat(700), text: 'T'.repeat(700) }
+    expect(fitContinuation(history, config, 0, prefill, false)).toEqual({
+      reasoning: undefined,
+      text: 'T'.repeat(700),
+    })
+  })
+
+  it('returns null when even the text cannot fit', () => {
+    expect(
+      fitContinuation(history, config, 0, { text: 'T'.repeat(3500) })
+    ).toBeNull()
+  })
+
+  it('returns null for reasoning alone that cannot fit', () => {
+    expect(
+      fitContinuation(history, config, 0, { reasoning: 'R'.repeat(3500) })
+    ).toBeNull()
   })
 })
 

@@ -399,6 +399,59 @@ export function trimMessages(
   }
 }
 
+/** The partial of a stopped reply that a Continue replays as a prefill. */
+export interface ContinuationPrefill {
+  text?: string
+  reasoning?: string
+}
+
+/** Tokens a continuation prefill adds after the history. */
+export function estimatePrefillTokens(prefill: ContinuationPrefill): number {
+  return estimateMessageTokens({
+    id: 'continuation-prefill',
+    role: 'assistant',
+    parts: [
+      ...(prefill.reasoning
+        ? [{ type: 'reasoning' as const, text: prefill.reasoning }]
+        : []),
+      ...(prefill.text ? [{ type: 'text' as const, text: prefill.text }] : []),
+    ],
+  })
+}
+
+/**
+ * The part of a stopped reply that a Continue can replay within the budget,
+ * or `null` when none can. The prefill goes after the history, so it is
+ * counted beside the system prompt and, with `trimHistory`, the history is
+ * trimmed the usual way to make room for it; without, the history goes whole.
+ * When the whole partial does not fit, its reasoning is dropped: the visible
+ * text is what has to be continued, and a reply that filled the window with
+ * its thinking has no room to send that thinking back.
+ */
+export function fitContinuation<T extends ContinuationPrefill>(
+  messages: UIMessage[],
+  config: ContextManagerConfig,
+  systemPromptTokens: number,
+  prefill: T,
+  trimHistory = true
+): T | null {
+  const inputBudget = config.maxContextTokens - config.maxOutputTokens
+  const candidates =
+    prefill.reasoning && prefill.text
+      ? [prefill, { ...prefill, reasoning: undefined }]
+      : [prefill]
+  for (const candidate of candidates) {
+    const fixedTokens = systemPromptTokens + estimatePrefillTokens(candidate)
+    const kept = trimHistory
+      ? trimMessages(messages, config, fixedTokens).messages
+      : messages
+    if (estimateConversationTokens(kept) + fixedTokens <= inputBudget) {
+      return candidate
+    }
+  }
+  return null
+}
+
 /** What the summary message starts with, so models read it as context. */
 const SUMMARY_PREFIX = '[Previous conversation summary]\n'
 
