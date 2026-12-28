@@ -25958,11 +25958,6 @@ fn draw(f: &mut Frame, app: &mut App) {
     }
 }
 
-/// Dock the front queued `ask`, else the front permission request, above
-/// `input`, clamped to `body`; false when neither waits. Shared by the main
-/// view and the picker path: the prompt's keys work under a picker too, so it
-/// has to be seen there, above all over a subagent's detail, where the user
-/// may be typing when it lands.
 /// Rows the docked prompt `draw_queued_prompt` would draw at `width` (the
 /// front ask, else the front permission request), before clamping to the body.
 fn queued_prompt_height(app: &App, width: u16) -> Option<u16> {
@@ -25990,6 +25985,11 @@ fn transcript_area_above_prompt(app: &App, body: Rect, input: Rect) -> Rect {
     }
 }
 
+/// Dock the front queued `ask`, else the front permission request, above
+/// `input`, clamped to `body`; false when neither waits. Shared by the main
+/// view and the picker path: the prompt's keys work under a picker too, so it
+/// has to be seen there, above all over a subagent's detail, where the user
+/// may be typing when it lands.
 fn draw_queued_prompt(f: &mut Frame, app: &mut App, input: Rect, body: Rect) -> bool {
     let over_detail = app.agent_detail_open();
     // A prompt's pause over the detail starts when the user can see it there
