@@ -2,9 +2,16 @@ import { describe, it, expect } from 'vitest'
 import {
   customHeaderRowsFor,
   customHeadersEqual,
+  customHeadersSecretKey,
+  hasHeaderCaseInsensitive,
   isValidHeaderName,
   isValidHeaderValue,
+  mergeCustomHeaders,
   normalizeCustomHeaders,
+  parseCustomHeadersSecret,
+  persistedCustomHeaders,
+  secretCustomHeaders,
+  setHeaderCaseInsensitive,
 } from '../provider-custom-headers'
 
 describe('isValidHeaderName', () => {
@@ -104,5 +111,74 @@ describe('customHeaderRowsFor', () => {
     const rows = customHeaderRowsFor(stored)
     expect(rows).toEqual(stored)
     expect(rows[0]).not.toBe(stored[0])
+  })
+})
+
+describe('custom header secrets', () => {
+  const headers = [
+    { header: 'anthropic-version', value: '2023-06-01' },
+    { header: 'X-Portkey-Api-Key', value: 'pk-secret' },
+  ]
+
+  it('keeps only July-shipped headers on disk', () => {
+    expect(persistedCustomHeaders('anthropic', headers)).toEqual([
+      { header: 'anthropic-version', value: '2023-06-01' },
+    ])
+    expect(persistedCustomHeaders('openai', headers)).toEqual([])
+    expect(persistedCustomHeaders('openai', undefined)).toEqual([])
+  })
+
+  it('puts every user-added header in the keyring part', () => {
+    expect(secretCustomHeaders('anthropic', headers)).toEqual([
+      { header: 'X-Portkey-Api-Key', value: 'pk-secret' },
+    ])
+    expect(secretCustomHeaders('anthropic', undefined)).toEqual([])
+  })
+
+  it('recombines persisted and keyring headers', () => {
+    expect(
+      mergeCustomHeaders('anthropic', headers, [
+        { header: 'x-portkey-api-key', value: 'pk-new' },
+        { header: 'X-Other', value: 'v' },
+      ])
+    ).toEqual([
+      { header: 'anthropic-version', value: '2023-06-01' },
+      { header: 'x-portkey-api-key', value: 'pk-new' },
+      { header: 'X-Other', value: 'v' },
+    ])
+  })
+
+  it('parses the stored JSON and ignores bad data', () => {
+    expect(customHeadersSecretKey('openai')).toBe(
+      'provider-custom-headers:openai'
+    )
+    expect(parseCustomHeadersSecret(null)).toEqual([])
+    expect(parseCustomHeadersSecret('not json')).toEqual([])
+    expect(parseCustomHeadersSecret('{"header":"X"}')).toEqual([])
+    expect(
+      parseCustomHeadersSecret(
+        JSON.stringify([
+          { header: 'X-A', value: '1' },
+          { header: 'Bad Name', value: '2' },
+          null,
+        ])
+      )
+    ).toEqual([{ header: 'X-A', value: '1' }])
+  })
+})
+
+describe('case-insensitive header merge', () => {
+  it('replaces a differently-cased header instead of adding a second one', () => {
+    const headers: Record<string, string> = {
+      Authorization: 'Bearer key',
+      'Content-Type': 'application/json',
+    }
+    setHeaderCaseInsensitive(headers, 'authorization', 'Custom gw')
+    expect(headers).toEqual({
+      'Content-Type': 'application/json',
+      authorization: 'Custom gw',
+    })
+    expect(hasHeaderCaseInsensitive(headers, 'AUTHORIZATION')).toBe(true)
+    expect(hasHeaderCaseInsensitive(headers, 'x-other')).toBe(false)
   })
 })

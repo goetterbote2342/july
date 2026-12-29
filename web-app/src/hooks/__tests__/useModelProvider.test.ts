@@ -129,6 +129,58 @@ describe('useModelProvider - displayName functionality', () => {
     expect(provider?.models[0].displayName).toBe('My Custom Model')
   })
 
+  it('writes only July-shipped custom header values to disk, keeping user ones in memory', async () => {
+    const { result } = renderHook(() => useModelProvider())
+    act(() => {
+      useModelProvider.setState({
+        providers: [
+          {
+            provider: 'anthropic',
+            active: true,
+            models: [],
+            settings: [],
+            custom_header: [
+              { header: 'anthropic-version', value: '2023-06-01' },
+              { header: 'X-Portkey-Api-Key', value: 'pk-secret' },
+            ],
+          },
+        ] as any,
+        selectedProvider: 'anthropic',
+        selectedModel: null,
+        deletedModels: [],
+      })
+    })
+
+    const baseline = localStorageMock.setItem.mock.calls.length
+    act(() => {
+      result.current.updateProvider('anthropic', {
+        custom_header: [
+          { header: 'anthropic-version', value: '2023-06-01' },
+          { header: 'X-Portkey-Api-Key', value: 'pk-secret' },
+        ],
+      } as any)
+    })
+
+    await vi.waitFor(() => {
+      expect(localStorageMock.setItem.mock.calls.length).toBeGreaterThan(baseline)
+    })
+    const persistedBlob = localStorageMock.setItem.mock.calls.at(-1)![1]
+    expect(persistedBlob).not.toContain('pk-secret')
+    const persisted = JSON.parse(persistedBlob).state.providers.find(
+      (p: { provider: string }) => p.provider === 'anthropic'
+    )
+    expect(persisted.custom_header).toEqual([
+      { header: 'anthropic-version', value: '2023-06-01' },
+    ])
+    // The in-memory provider still carries the user's value for this session.
+    expect(
+      result.current.getProviderByName('anthropic')?.custom_header
+    ).toEqual([
+      { header: 'anthropic-version', value: '2023-06-01' },
+      { header: 'X-Portkey-Api-Key', value: 'pk-secret' },
+    ])
+  })
+
   it('should keep the user\'s custom request headers when predefined providers are refreshed', () => {
     const { result } = renderHook(() => useModelProvider())
 

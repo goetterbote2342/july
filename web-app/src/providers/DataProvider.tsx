@@ -18,6 +18,13 @@ import { isDev } from '@/lib/utils'
 import { sweepThreadWorkspaces } from '@/lib/agentTools'
 import { invoke } from '@tauri-apps/api/core'
 import { providerHasRemoteApiKeys, providerRemoteApiKeyChain } from '@/lib/provider-api-keys'
+import {
+  customHeadersEqual,
+  customHeadersSecretKey,
+  mergeCustomHeaders,
+  parseCustomHeadersSecret,
+  secretCustomHeaders,
+} from '@/lib/provider-custom-headers'
 import { useExtensionProviders } from '@/hooks/useExtensionProviders'
 
 type ProviderCustomHeader = {
@@ -59,6 +66,24 @@ async function registerRemoteProvider(provider: ModelProvider) {
     models: provider.models.map(e => e.id)
   }
 
+  // User-set header values live in the keyring next to the API keys; July's
+  // own shipped headers stay on disk and are not stored here.
+  const secretHeaders = secretCustomHeaders(
+    provider.provider,
+    provider.custom_header
+  )
+  try {
+    await invoke('set_secret', {
+      key: customHeadersSecretKey(provider.provider),
+      value: secretHeaders.length > 0 ? JSON.stringify(secretHeaders) : '',
+    })
+  } catch (error) {
+    console.error(
+      `Failed to store custom header secret for ${provider.provider}:`,
+      error
+    )
+  }
+
   try {
     await invoke('register_provider_config', { request })
     console.debug(`Registered remote provider: ${provider.provider}`)
@@ -78,22 +103,67 @@ async function seedProviderKeysFromKeyring(
     providers.map(async (provider) => {
       // Extension providers keep their key in the extension's settings.
       if (provider.provider === 'llamacpp' || provider.source) return provider
+      let keys: string[] = []
       try {
-        const keys = await invoke<string[]>('get_provider_keys', {
-          provider: provider.provider,
-        })
-        if (!keys || keys.length === 0) return provider
-        return {
-          ...provider,
-          api_key: keys[0],
-          api_key_fallbacks: keys.slice(1),
-        }
+        keys =
+          (await invoke<string[]>('get_provider_keys', {
+            provider: provider.provider,
+          })) ?? []
       } catch (error) {
         console.warn(
           `Failed to load keyring keys for ${provider.provider}:`,
           error
         )
+      }
+
+      let storedHeaders: ProviderCustomHeader[] = []
+      try {
+        const raw = await invoke<string | null>('get_secret', {
+          key: customHeadersSecretKey(provider.provider),
+        })
+        storedHeaders = parseCustomHeadersSecret(raw)
+      } catch (error) {
+        console.warn(
+          `Failed to load keyring custom headers for ${provider.provider}:`,
+          error
+        )
+      }
+
+      const headers = provider.custom_header ?? []
+      if (storedHeaders.length === 0) {
+        // Older builds wrote user-set header values to settings.json. Move
+        // them into the keyring (partialize strips them from disk on write).
+        const legacy = secretCustomHeaders(provider.provider, headers).filter(
+          (h) => h.value.length > 0
+        )
+        if (legacy.length > 0) {
+          invoke('set_secret', {
+            key: customHeadersSecretKey(provider.provider),
+            value: JSON.stringify(legacy),
+          }).catch((error) =>
+            console.warn(
+              `Failed to migrate custom headers for ${provider.provider}:`,
+              error
+            )
+          )
+          storedHeaders = legacy
+        }
+      }
+
+      const custom_header =
+        storedHeaders.length > 0
+          ? mergeCustomHeaders(provider.provider, headers, storedHeaders)
+          : provider.custom_header
+
+      if (keys.length === 0 && custom_header === provider.custom_header) {
         return provider
+      }
+      return {
+        ...provider,
+        ...(keys.length > 0
+          ? { api_key: keys[0], api_key_fallbacks: keys.slice(1) }
+          : {}),
+        custom_header,
       }
     })
   )
@@ -108,11 +178,53 @@ async function applyKeyringKeys(): Promise<void> {
   const seeded = await seedProviderKeysFromKeyring(store.providers)
   for (const p of seeded) {
     const current = store.providers.find((x) => x.provider === p.provider)
-    if (p.api_key && p.api_key !== current?.api_key) {
+    const headersChanged = !customHeadersEqual(
+      p.custom_header ?? [],
+      current?.custom_header ?? []
+    )
+    // A provider hydrated from an older settings.json still carries user-set
+    // header values in memory; rewrite it so the stripped form hits disk.
+    const hasLegacyHeaders =
+      secretCustomHeaders(p.provider, current?.custom_header).length > 0
+    if (
+      (p.api_key && p.api_key !== current?.api_key) ||
+      headersChanged ||
+      hasLegacyHeaders
+    ) {
       store.updateProvider(p.provider, {
-        api_key: p.api_key,
-        api_key_fallbacks: p.api_key_fallbacks,
+        ...(p.api_key
+          ? { api_key: p.api_key, api_key_fallbacks: p.api_key_fallbacks }
+          : {}),
+        custom_header: p.custom_header,
       })
+    }
+  }
+}
+
+// Keep each provider's user-set custom header values in the keyring even when
+// the provider has no API key (a local gateway, say): registration only runs
+// for providers with keys, so edits would otherwise be stripped on persist
+// without ever reaching the keyring.
+const syncedHeaderSecrets = new Map<string, string>()
+async function syncCustomHeaderSecrets(providers: ModelProvider[] | undefined): Promise<void> {
+  if (!Array.isArray(providers)) return
+  for (const provider of providers) {
+    if (provider.provider === 'llamacpp' || provider.source) continue
+    const secret = secretCustomHeaders(provider.provider, provider.custom_header)
+    const value = secret.length > 0 ? JSON.stringify(secret) : ''
+    if (syncedHeaderSecrets.get(provider.provider) === value) continue
+    syncedHeaderSecrets.set(provider.provider, value)
+    try {
+      await invoke('set_secret', {
+        key: customHeadersSecretKey(provider.provider),
+        value,
+      })
+    } catch (error) {
+      syncedHeaderSecrets.delete(provider.provider)
+      console.warn(
+        `Failed to store custom header secret for ${provider.provider}:`,
+        error
+      )
     }
   }
 }
@@ -357,6 +469,7 @@ export function DataProvider() {
   useEffect(() => {
     syncRemoteProviders()
     syncModelParamDefaults()
+    void syncCustomHeaderSecrets(providers)
   }, [providers])
 
   // Check for app updates - initial check and periodic interval

@@ -10,13 +10,15 @@ import {
 } from '@/constants/providers'
 import { isLocalProvider } from '@/lib/utils'
 import { API_KEY_FALLBACKS_SETTING_KEY } from '@/lib/provider-api-keys'
+import { persistedCustomHeaders } from '@/lib/provider-custom-headers'
 
 const API_KEY_SETTING_KEY = 'api-key'
 
 // Secrets live only in the OS keyring (see register_provider_config), never in
-// persisted settings storage. Strip the key chain from every provider before it
-// is written to disk; the in-memory object keeps the keys (re-seeded from the
-// keyring at boot in DataProvider) so synchronous consumers still work.
+// persisted settings storage. Strip the key chain and user-added custom header
+// values from every provider before it is written to disk; the in-memory object
+// keeps them (re-seeded from the keyring at boot in DataProvider) so synchronous
+// consumers still work. Headers July ships itself stay as they are.
 export function stripProviderSecrets(provider: ModelProvider): ModelProvider {
   const settings = provider.settings?.map((s) =>
     s.key === API_KEY_SETTING_KEY || s.key === API_KEY_FALLBACKS_SETTING_KEY
@@ -27,6 +29,14 @@ export function stripProviderSecrets(provider: ModelProvider): ModelProvider {
     ...provider,
     api_key: undefined,
     api_key_fallbacks: undefined,
+    ...(provider.custom_header
+      ? {
+          custom_header: persistedCustomHeaders(
+            provider.provider,
+            provider.custom_header
+          ),
+        }
+      : {}),
     ...(settings ? { settings } : {}),
   }
 }

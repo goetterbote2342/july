@@ -3,6 +3,11 @@ import { getServiceHub } from '@/hooks/useServiceHub'
 import { localStorageKey } from '@/constants/localStorage'
 import { HUGGINGFACE_TOKEN_SECRET_KEY } from '@janhq/core'
 import type { Invoke } from '@/lib/migrateCoworkSessions'
+import {
+  customHeadersSecretKey,
+  persistedCustomHeaders,
+  secretCustomHeaders,
+} from '@/lib/provider-custom-headers'
 
 /**
  * One-time migration of settings from webview localStorage to the backend
@@ -82,12 +87,13 @@ async function transformModelProviderBlob(
       .map((k) => k.trim())
       .filter((k) => k.length > 0)
 
+    const customHeaders = Array.isArray(p.custom_header)
+      ? (p.custom_header as Array<{ header: string; value: string }>).map(
+          (h) => ({ header: h.header, value: h.value })
+        )
+      : []
+
     if (p.provider !== 'llamacpp' && chain.length > 0) {
-      const customHeaders = Array.isArray(p.custom_header)
-        ? (p.custom_header as Array<{ header: string; value: string }>).map(
-            (h) => ({ header: h.header, value: h.value })
-          )
-        : []
       const models = Array.isArray(p.models)
         ? (p.models as Array<{ id: string }>).map((m) => m.id)
         : []
@@ -101,6 +107,20 @@ async function transformModelProviderBlob(
           models,
         },
       })
+    }
+
+    // User-set header values belong in the keyring next to the API keys;
+    // July's own shipped headers stay in the blob.
+    if (p.provider !== 'llamacpp' && customHeaders.length > 0) {
+      const providerName = String(p.provider)
+      const secretHeaders = secretCustomHeaders(providerName, customHeaders)
+      if (secretHeaders.length > 0) {
+        await invoke('set_secret', {
+          key: customHeadersSecretKey(providerName),
+          value: JSON.stringify(secretHeaders),
+        })
+      }
+      p.custom_header = persistedCustomHeaders(providerName, customHeaders)
     }
 
     delete p.api_key

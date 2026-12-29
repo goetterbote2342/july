@@ -479,6 +479,142 @@ describe('DataProvider', () => {
     err.mockRestore()
   })
 
+  it('re-seeds keyring custom headers into the provider at boot', async () => {
+    const fetched = [
+      {
+        provider: 'openai',
+        active: true,
+        models: [{ id: 'gpt' }],
+        base_url: 'https://api',
+        custom_header: [],
+      },
+    ]
+    h.providers = fetched
+    hubState.getProviders.mockResolvedValue(fetched)
+    h.invoke.mockImplementation(async (cmd: string, args?: { key?: string }) => {
+      if (cmd === 'get_provider_keys') return ['sk-1']
+      if (cmd === 'get_secret' && args?.key === 'provider-custom-headers:openai') {
+        return JSON.stringify([
+          { header: 'X-Portkey-Api-Key', value: 'pk-1' },
+        ])
+      }
+      return undefined
+    })
+
+    render(<DataProvider />)
+
+    await waitFor(() => {
+      expect(h.updateProvider).toHaveBeenCalledWith(
+        'openai',
+        expect.objectContaining({
+          api_key: 'sk-1',
+          custom_header: [{ header: 'X-Portkey-Api-Key', value: 'pk-1' }],
+        }),
+      )
+    })
+  })
+
+  it('moves custom header values already in settings storage into the keyring', async () => {
+    h.providerHasRemoteApiKeys.mockReturnValue(false)
+    const legacyHeaders = [
+      { header: 'anthropic-version', value: '2023-06-01' },
+      { header: 'X-Portkey-Api-Key', value: 'pk-legacy' },
+    ]
+    const fetched = [
+      {
+        provider: 'anthropic',
+        active: true,
+        models: [],
+        base_url: 'https://api.anthropic.com',
+        custom_header: legacyHeaders,
+      },
+    ]
+    h.providers = fetched
+    hubState.getProviders.mockResolvedValue(fetched)
+    h.invoke.mockImplementation(async (cmd: string) => {
+      if (cmd === 'get_provider_keys') return []
+      if (cmd === 'get_secret') return null
+      return undefined
+    })
+
+    render(<DataProvider />)
+
+    await waitFor(() => {
+      expect(h.invoke).toHaveBeenCalledWith('set_secret', {
+        key: 'provider-custom-headers:anthropic',
+        value: JSON.stringify([
+          { header: 'X-Portkey-Api-Key', value: 'pk-legacy' },
+        ]),
+      })
+    })
+    // The provider is rewritten so the stripped custom_header hits disk.
+    await waitFor(() => {
+      expect(h.updateProvider).toHaveBeenCalledWith(
+        'anthropic',
+        expect.objectContaining({
+          custom_header: legacyHeaders,
+        }),
+      )
+    })
+  })
+
+  it('clears the stored header secret when the user removes all custom headers', async () => {
+    const fetched = [
+      {
+        provider: 'openai',
+        active: true,
+        models: [{ id: 'gpt' }],
+        base_url: 'https://api',
+        custom_header: [],
+      },
+    ]
+    h.providers = fetched
+    hubState.getProviders.mockResolvedValue(fetched)
+    h.invoke.mockImplementation(async (cmd: string) => {
+      if (cmd === 'get_provider_keys') return ['sk-1']
+      if (cmd === 'get_secret') return null
+      return undefined
+    })
+
+    render(<DataProvider />)
+
+    await waitFor(() => {
+      expect(h.invoke).toHaveBeenCalledWith('set_secret', {
+        key: 'provider-custom-headers:openai',
+        value: '',
+      })
+    })
+  })
+
+  it('stores header edits for a provider without an API key', async () => {
+    h.providerHasRemoteApiKeys.mockReturnValue(false)
+    const fetched = [
+      {
+        provider: 'my-gateway',
+        active: true,
+        models: [],
+        base_url: 'http://localhost:8000/v1',
+        custom_header: [{ header: 'Authorization', value: 'Bearer gw' }],
+      },
+    ]
+    h.providers = fetched
+    hubState.getProviders.mockResolvedValue(fetched)
+    h.invoke.mockImplementation(async (cmd: string) => {
+      if (cmd === 'get_provider_keys') return []
+      if (cmd === 'get_secret') return null
+      return undefined
+    })
+
+    render(<DataProvider />)
+
+    await waitFor(() => {
+      expect(h.invoke).toHaveBeenCalledWith('set_secret', {
+        key: 'provider-custom-headers:my-gateway',
+        value: JSON.stringify([{ header: 'Authorization', value: 'Bearer gw' }]),
+      })
+    })
+  })
+
   it('registers a listener for onModelImported events', async () => {
     render(<DataProvider />)
     await waitFor(() => {

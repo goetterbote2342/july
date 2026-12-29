@@ -62,7 +62,10 @@ describe('migrateLocalStorageToBackend', () => {
             api_key: 'sk-primary',
             api_key_fallbacks: ['sk-fb'],
             base_url: 'https://api.openai.com/v1',
-            custom_header: [{ header: 'X', value: 'y' }],
+            custom_header: [
+              { header: 'anthropic-version', value: 'old' },
+              { header: 'X-Portkey-Api-Key', value: 'pk-secret' },
+            ],
             models: [{ id: 'gpt-4' }],
             settings: [
               { key: 'api-key', controller_props: { value: 'sk-primary' } },
@@ -88,12 +91,58 @@ describe('migrateLocalStorageToBackend', () => {
       }),
     })
 
+    // User-set header values go to the keyring, not settings.json.
+    expect(invoke).toHaveBeenCalledWith('set_secret', {
+      key: 'provider-custom-headers:openai',
+      value: JSON.stringify([
+        { header: 'anthropic-version', value: 'old' },
+        { header: 'X-Portkey-Api-Key', value: 'pk-secret' },
+      ]),
+    })
+
     const stored = backend.get('model-provider')!
     expect(stored).not.toContain('sk-primary')
     expect(stored).not.toContain('sk-fb')
+    expect(stored).not.toContain('pk-secret')
+    // openai ships no headers, so every custom header value is stripped.
+    expect(stored).toContain('"custom_header":[]')
     // non-secret config preserved
     expect(stored).toContain('https://api.openai.com/v1')
     expect(stored).toContain('gpt-4')
+  })
+
+  it('keeps July-shipped header values in the blob while moving user headers to the keyring', async () => {
+    const blob = {
+      state: {
+        providers: [
+          {
+            provider: 'anthropic',
+            api_key: 'sk-ant',
+            base_url: 'https://api.anthropic.com/v1',
+            custom_header: [
+              { header: 'anthropic-version', value: '2023-06-01' },
+              { header: 'x-portkey-api-key', value: 'pk-1' },
+            ],
+            models: [],
+          },
+        ],
+      },
+      version: 24,
+    }
+    localStorage.setItem('model-provider', JSON.stringify(blob))
+    await migrateLocalStorageToBackend()
+
+    expect(invoke).toHaveBeenCalledWith('set_secret', {
+      key: 'provider-custom-headers:anthropic',
+      value: JSON.stringify([
+        { header: 'x-portkey-api-key', value: 'pk-1' },
+      ]),
+    })
+    const stored = JSON.parse(backend.get('model-provider')!)
+    expect(stored.state.providers[0].custom_header).toEqual([
+      { header: 'anthropic-version', value: '2023-06-01' },
+    ])
+    expect(backend.get('model-provider')).not.toContain('pk-1')
   })
 
   it('falls back to the api-key settings value when top-level api_key is absent', async () => {

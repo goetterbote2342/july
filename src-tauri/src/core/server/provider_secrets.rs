@@ -34,6 +34,10 @@ const KEYRING_SERVICE: &str = "july-providers";
 /// there (named in July's own index, see [`load_provider_keys`]), and the
 /// user-started import from Jan (`core::jan_import`). It never writes to it.
 const SHARED_KEYRING_SERVICE: &str = "jan-providers";
+/// User-set custom request header values live under this key prefix (one JSON
+/// array per provider), separate from the provider's API key chain so the key
+/// chain stays a plain `Vec<String>`. Deleting a provider's secrets covers both.
+const CUSTOM_HEADERS_KEY_PREFIX: &str = "provider-custom-headers:";
 const SECRETS_FILE_NAME: &str = "provider_secrets.enc";
 const SECRETS_INDEX_FILE_NAME: &str = "provider_secrets.index.json";
 const NONCE_LEN: usize = 12;
@@ -293,6 +297,11 @@ pub fn delete_provider_keys(provider: &str) -> Result<(), String> {
     }
     let removed = file_remove(provider);
     index_set(provider, false);
+    // Also drop the provider's custom-header entry, recorded under a
+    // namespaced key. The namespace guard stops the recursion at one level.
+    if !provider.starts_with(CUSTOM_HEADERS_KEY_PREFIX) {
+        let _ = delete_provider_keys(&format!("{CUSTOM_HEADERS_KEY_PREFIX}{provider}"));
+    }
     removed
 }
 

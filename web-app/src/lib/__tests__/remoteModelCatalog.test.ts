@@ -96,6 +96,21 @@ describe('fetchTopRemoteModels gemini', () => {
   })
 })
 
+describe('fetchTopRemoteModels custom headers', () => {
+  it('lets a custom authorization replace the key Authorization header regardless of case', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(mkResponse({ data: [] }))
+    await fetchTopRemoteModels(
+      mkOpenAIProvider({
+        custom_header: [{ header: 'authorization', value: 'Basic gateway' }],
+      }),
+      fetchImpl
+    )
+    const headers = fetchImpl.mock.calls[0][1].headers as Record<string, string>
+    expect(headers.Authorization).toBeUndefined()
+    expect(headers.authorization).toBe('Basic gateway')
+  })
+})
+
 describe('fetchTopRemoteModels openai', () => {
   it('filters non-chat models, infers vision+tools on gpt-4o, returns top 10 sorted by created desc', async () => {
     const fetchImpl = vi.fn().mockResolvedValue(

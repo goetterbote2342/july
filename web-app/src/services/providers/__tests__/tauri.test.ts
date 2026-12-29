@@ -622,6 +622,27 @@ describe('TauriProvidersService', () => {
         })
       )
     })
+
+    it('replaces the key Authorization header with a custom one regardless of case', async () => {
+      vi.mocked(providerRemoteApiKeyChain).mockReturnValue(['sk-test'])
+      const customProvider = {
+        ...baseProvider,
+        custom_header: [{ header: 'authorization', value: 'Basic gateway' }],
+      }
+      vi.mocked(fetchTauri).mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: vi.fn().mockResolvedValue({ data: [] }),
+      } as any)
+
+      await svc.fetchModelsFromProvider(customProvider)
+      const headers = vi.mocked(fetchTauri).mock.calls[0][1]?.headers as Record<
+        string,
+        string
+      >
+      expect(headers.Authorization).toBeUndefined()
+      expect(headers.authorization).toBe('Basic gateway')
+    })
   })
 
   describe('updateSettings', () => {

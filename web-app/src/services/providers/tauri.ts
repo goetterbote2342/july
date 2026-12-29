@@ -16,6 +16,7 @@ import {
   providerRemoteApiKeyChain,
 } from '@/lib/provider-api-keys'
 import { ensureAnthropicHeaders } from '@/lib/remoteModelCatalog'
+import { setHeaderCaseInsensitive } from '@/lib/provider-custom-headers'
 import { toProviderUnreachable } from '@/lib/provider-unreachable'
 import { extensionProviderFetch } from '@/lib/extensions/providers'
 
@@ -190,7 +191,7 @@ export class TauriProvidersService extends DefaultProvidersService {
 
         if (provider.custom_header) {
           provider.custom_header.forEach((header) => {
-            headers[header.header] = header.value
+            setHeaderCaseInsensitive(headers, header.header, header.value)
           })
         }
 

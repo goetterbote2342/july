@@ -1,4 +1,5 @@
 import { providerRemoteApiKeyChain } from './provider-api-keys'
+import { setHeaderCaseInsensitive } from './provider-custom-headers'
 
 export type RemoteCatalogModel = {
   id: string
@@ -167,7 +168,9 @@ function buildHeaders(p: ProviderLike, key: string | undefined): Record<string, 
     headers['Authorization'] = `Bearer ${key}`
   }
   if (p.custom_header) {
-    for (const h of p.custom_header) headers[h.header] = h.value
+    for (const h of p.custom_header) {
+      setHeaderCaseInsensitive(headers, h.header, h.value)
+    }
   }
   ensureAnthropicHeaders(p, headers)
   return headers

@@ -190,6 +190,35 @@ describe('ModelFactory - coverage', () => {
     expect(config.headers).toEqual({ authorization: 'Basic gateway' })
   })
 
+  it('keeps a custom Authorization header when rotating API keys', async () => {
+    const { createOpenAICompatible } = await import('@ai-sdk/openai-compatible')
+    const prevFetch = globalThis.fetch
+    mockGlobalFetch.mockResolvedValue(
+      new Response(JSON.stringify({ data: [] }), { status: 200 })
+    )
+    globalThis.fetch = mockGlobalFetch as unknown as typeof fetch
+    try {
+      await ModelFactory.createModel(
+        'model-1',
+        mkProvider('groq', {
+          api_key: 'key1',
+          api_key_fallbacks: ['key2'],
+          custom_header: [{ header: 'authorization', value: 'Basic gateway' }],
+        }),
+        {}
+      )
+      const config = vi.mocked(createOpenAICompatible).mock.calls.at(-1)![0]
+      await config.fetch!('https://api.test.com/v1/chat/completions', {
+        method: 'POST',
+        headers: { authorization: 'Basic gateway' },
+      } as RequestInit)
+      const sentHeaders = mockGlobalFetch.mock.calls.at(-1)![1].headers as Headers
+      expect(sentHeaders.get('authorization')).toBe('Basic gateway')
+    } finally {
+      globalThis.fetch = prevFetch
+    }
+  })
+
   it('creates anthropic model with multiple API keys for rotation', async () => {
     const model = await ModelFactory.createModel(
       'claude-3',

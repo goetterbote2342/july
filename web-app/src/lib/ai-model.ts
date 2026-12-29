@@ -2,6 +2,7 @@ import { createOpenAICompatible } from '@ai-sdk/openai-compatible'
 import { createAnthropic } from '@ai-sdk/anthropic'
 import type { LanguageModel } from 'ai'
 import { getProviderApiType } from '@/lib/providerCaps'
+import { setHeaderCaseInsensitive } from '@/lib/provider-custom-headers'
 
 /**
  * Llama.cpp timings structure from the response
@@ -107,7 +108,7 @@ export function createLanguageModel(
     const headers: Record<string, string> = {}
     if (provider.custom_header) {
       for (const h of provider.custom_header) {
-        headers[h.header] = h.value
+        setHeaderCaseInsensitive(headers, h.header, h.value)
       }
     }
     const anthropic = createAnthropic({
