@@ -6,11 +6,6 @@ July starts from Jan's `main` branch at commit [`49a84bd`](https://github.com/ju
 
 This file summarises the changes. The git history is the complete record.
 
-## Unreleased
-
-  - Messages typed while a reply runs stay queued through a stopped, failed or length-limited turn and when leaving the thread; they go out as one message once the thread is idle again, and the next turn the user starts releases a held queue (by dariuszkowalski-com in janhq/jan#9871, ported in #128).
-  - In a chat whose tools are running, a message typed meanwhile goes out with the tools' results so the model reads it before its next step; it keeps the turn's model and waits for the turn's end when it would not fit the context (by dariuszkowalski-com in janhq/jan#9873, ported in #130).
-
 ## 0.0.3
 
 A pre-release, unsigned on macOS and Windows.
