@@ -127,6 +127,9 @@
             if (localStorage.getItem('initial-theme-run') !== injected.runId) {
               firstLoad = true
               localStorage.setItem('initial-theme-run', injected.runId)
+              // Stale mirror from the previous run; useTheme reads it too.
+              localStorage.removeItem('splash-theme')
+              splash = null
             }
           }
           var active = 'auto'
@@ -142,12 +145,14 @@
           )
             active = injected.activeTheme
           var systemDark =
-            injected && typeof injected.systemDark === 'boolean'
-              ? injected.systemDark
-              : lastDark !== null
-                ? lastDark
-                : !!(window.matchMedia &&
-                  window.matchMedia('(prefers-color-scheme: dark)').matches)
+            !firstLoad && lastDark !== null
+              ? lastDark
+              : injected && typeof injected.systemDark === 'boolean'
+                ? injected.systemDark
+                : lastDark !== null
+                  ? lastDark
+                  : !!(window.matchMedia &&
+                    window.matchMedia('(prefers-color-scheme: dark)').matches)
           var dark = active === 'dark' || (active === 'auto' && systemDark)
           if (dark) document.documentElement.classList.add('dark')
         } catch (_) {}

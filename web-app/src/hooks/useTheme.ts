@@ -18,12 +18,29 @@ export const checkOSDarkMode = (): boolean => {
 // follow the XDG portal, so it would start light and flash once
 // ThemeProvider's async portal read lands. Later changes come from
 // ThemeProvider's listeners.
+/** localStorage key `index.html` reads before first paint. Settings live in
+ * the backend store, which the page can't reach that early, so the resolved
+ * theme is mirrored here; without it the splash always followed the OS theme
+ * and flashed light before a dark app (or the reverse). */
+export const SPLASH_THEME_KEY = 'splash-theme'
+
 export const getInitialSystemDark = (): boolean => {
   const injected =
     typeof window !== 'undefined' ? window.__JAN_INITIAL_THEME__ : undefined
-  return typeof injected?.systemDark === 'boolean'
-    ? injected.systemDark
-    : checkOSDarkMode()
+  const firstLoad =
+    !!injected &&
+    typeof injected.runId === 'string' &&
+    localStorage.getItem('initial-theme-run') !== injected.runId
+  let mirrorIsDark: boolean | null = null
+  try {
+    const mirror = JSON.parse(localStorage.getItem(SPLASH_THEME_KEY) ?? 'null')
+    if (mirror && typeof mirror.isDark === 'boolean') mirrorIsDark = mirror.isDark
+  } catch {
+    // Malformed mirror: fall back to the injected value.
+  }
+  if (!firstLoad && mirrorIsDark !== null) return mirrorIsDark
+  if (typeof injected?.systemDark === 'boolean') return injected.systemDark
+  return mirrorIsDark !== null ? mirrorIsDark : checkOSDarkMode()
 }
 
 export type ThemeState = {
@@ -85,12 +102,6 @@ export const useTheme = create<ThemeState>()(
     }
   )
 )
-
-/** localStorage key `index.html` reads before first paint. Settings live in
- * the backend store, which the page can't reach that early, so the resolved
- * theme is mirrored here; without it the splash always followed the OS theme
- * and flashed light before a dark app (or the reverse). */
-export const SPLASH_THEME_KEY = 'splash-theme'
 
 export function mirrorSplashTheme(state: Pick<ThemeState, 'activeTheme' | 'isDark'>) {
   try {

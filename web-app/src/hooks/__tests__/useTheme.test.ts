@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { readFileSync, existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { renderHook, act } from '@testing-library/react'
 import { checkOSDarkMode, getInitialSystemDark } from '../useTheme'
@@ -107,6 +107,22 @@ describe('useTheme', () => {
 
     it('falls back to matchMedia when nothing was injected', () => {
       vi.mocked(window.matchMedia).mockReturnValue({ matches: true } as any)
+      expect(getInitialSystemDark()).toBe(true)
+    })
+
+    it('prefers the splash mirror over the injected systemDark after the first load', () => {
+      vi.mocked(window.matchMedia).mockReturnValue({ matches: false } as any)
+      localStorage.clear()
+      localStorage.setItem('initial-theme-run', 'run-1')
+      localStorage.setItem(
+        'splash-theme',
+        JSON.stringify({ activeTheme: 'auto', isDark: true })
+      )
+      window.__JAN_INITIAL_THEME__ = {
+        activeTheme: 'auto',
+        systemDark: false,
+        runId: 'run-1',
+      }
       expect(getInitialSystemDark()).toBe(true)
     })
   })
@@ -240,10 +256,10 @@ describe('useTheme', () => {
   })
 
   describe('index.html initial theme splash', () => {
-    const indexHtml = readFileSync(
-      resolve(process.cwd(), 'web-app/index.html'),
-      'utf8'
-    )
+    const workspace = existsSync(resolve(process.cwd(), 'web-app/src'))
+      ? resolve(process.cwd(), 'web-app')
+      : process.cwd()
+    const indexHtml = readFileSync(resolve(workspace, 'index.html'), 'utf8')
     const script = [
       ...indexHtml.matchAll(/<script>([\s\S]*?)<\/script>/g),
     ]
@@ -276,6 +292,24 @@ describe('useTheme', () => {
       localStorage.setItem(
         'splash-theme',
         JSON.stringify({ activeTheme: 'dark', isDark: true })
+      )
+      expect(runSplash()).toBe(true)
+    })
+
+    it('prefers the splash mirror system value after the first load of a run', () => {
+      localStorage.clear()
+      window.__JAN_INITIAL_THEME__ = {
+        activeTheme: 'auto',
+        systemDark: false,
+        runId: 'run-1',
+      }
+      // First load of the run: injected systemDark (light) wins.
+      expect(runSplash()).toBe(false)
+
+      // OS switched to dark while running: useTheme keeps the mirror current.
+      localStorage.setItem(
+        'splash-theme',
+        JSON.stringify({ activeTheme: 'auto', isDark: true })
       )
       expect(runSplash()).toBe(true)
     })
