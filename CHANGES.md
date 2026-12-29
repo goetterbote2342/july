@@ -6,10 +6,6 @@ July starts from Jan's `main` branch at commit [`49a84bd`](https://github.com/ju
 
 This file summarises the changes. The git history is the complete record.
 
-## Unreleased
-
-  - A task can be started straight from the home or project composer: + → Start as task asks for the usual confirmation and then opens an empty task in the draft's folder (by dariuszkowalski-com in janhq/jan#9861, ported in #126).
-
 ## 0.0.3
 
 A pre-release, unsigned on macOS and Windows.
