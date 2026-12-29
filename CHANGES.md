@@ -6,11 +6,6 @@ July starts from Jan's `main` branch at commit [`49a84bd`](https://github.com/ju
 
 This file summarises the changes. The git history is the complete record.
 
-## Unreleased
-
-  - A chat with a remote model budgets its history against the model's context window (its setting, what the provider's model list reports, or what an overflow error revealed), counts tool schemas and reasoning in the estimate, clears older tool results before dropping messages, and shows where Auto Compact starts in the token counter; a model's Context Window can be set in its settings (by dariuszkowalski-com in janhq/jan#9864, ported in #131).
-  - A subagent keeps its history within the model's context window too: older tool results are cleared before steps are dropped, and the brief is always kept (by dariuszkowalski-com in janhq/jan#9865, ported in #132).
-
 ## 0.0.3
 
 A pre-release, unsigned on macOS and Windows.
