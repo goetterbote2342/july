@@ -1625,7 +1625,9 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
     // settings, is what every provider's reasoning mapping below reads.
     const reasoningModel = withReasoningLevel(
       selectedModel,
-      this.getActiveInferenceParams().reasoning_level
+      this.getActiveInferenceParams().reasoning_level,
+      providerId,
+      provider
     )
 
     try {

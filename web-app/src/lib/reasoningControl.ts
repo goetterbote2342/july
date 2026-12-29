@@ -78,6 +78,75 @@ export function effortLevels(control: ModelReasoningControl): ReasoningLevel[] {
   return REASONING_LEVELS.filter((level) => listed.includes(level))
 }
 
+export interface ComposerEffortChoice {
+  value: string
+  /** English fallback; the picker renders the translated label for `value`. */
+  label: string
+}
+
+/** Only offer values that the current transport can encode. Unknown families
+ * intentionally have no effort control; sampler capabilities are not evidence
+ * of reasoning support. Model-supplied option metadata narrows the known set. */
+export function supportsLocalReasoning(model: Model | null): boolean {
+  return !!model && (
+    !!model.capabilities?.includes('reasoning') ||
+    !!model.template_kwargs?.some((kwarg) => kwarg.name === 'enable_thinking') ||
+    !!model.settings?.reasoning
+  )
+}
+
+export function getComposerEffortChoices(
+  providerId: string,
+  model: Model | null,
+  provider: Pick<ProviderObject, 'provider' | 'api_type'> = { provider: providerId }
+): {
+  settingKey: 'thinking_budget_tokens' | 'reasoning'
+  choices: ComposerEffortChoice[]
+} | undefined {
+  if (!model) return undefined
+  const id = model.id.toLowerCase()
+  const customControl = takesReasoningInBody(provider) ? resolveReasoningControl(model) : undefined
+  let settingKey: 'thinking_budget_tokens' | 'reasoning' = 'reasoning'
+  let values: string[]
+  if (providerId === 'openai') {
+    if (!/^(o[134](?:-|$)|gpt-5(?:[.-]|$))/.test(id)) return undefined
+    settingKey = 'thinking_budget_tokens'
+    // Pro variants do not accept low/medium; o1-mini predates effort controls.
+    if (/^o1-(mini|preview)/.test(id) || /-chat(?:-|$)/.test(id)) return undefined
+    values = /-pro(?:-|$)/.test(id) ? ['high'] : ['low', 'medium', 'high']
+    if (/^gpt-5\.[2-9](?:-|$)|^gpt-5\.1-codex-max(?:-|$)/.test(id)) values.push('xhigh')
+  } else if (providerId === 'llamacpp' && supportsLocalReasoning(model)) {
+    settingKey = 'thinking_budget_tokens'
+    values = ['low', 'medium', 'high', 'xhigh', 'unlimited']
+  } else if (
+    ((providerId === 'google' || providerId === 'gemini') && /^gemini-2\.5-(?:flash|pro)/.test(id)) ||
+    (providerId === 'anthropic' && /(?:sonnet|opus|haiku)-(?:4|[5-9])|3-7-sonnet/.test(id))
+  ) {
+    // Gemini 2.5 Pro always thinks and rejects a zero thinking budget.
+    // Gemini 3 uses a different thinking-level API: do not imply support via
+    // the older budget mapping used by buildReasoningProviderOptions.
+    values = /^gemini-2\.5-pro/.test(id) ? ['auto', 'on'] : ['auto', 'on', 'off']
+  } else if (customControl) {
+    // A custom server: the levels its model accepts, or on/off for a model
+    // whose template only toggles thinking (see lib/reasoningControl).
+    const control = customControl
+    if (control.wire === 'reasoning_effort') {
+      settingKey = 'thinking_budget_tokens'
+      values = effortLevels(control)
+    } else values = ['on', 'off']
+  } else return undefined
+  const options = model.settings?.[settingKey]?.controller_props?.options
+  if (options?.length) values = values.filter((v) => options.some((o) => o.value === v))
+  if (!values.length) return undefined
+  return {
+    settingKey,
+    choices: values.map((value) => ({
+      value,
+      label: value === 'xhigh' ? 'XHigh' : value[0].toUpperCase() + value.slice(1),
+    })),
+  }
+}
+
 /**
  * The accepted level closest to `level`, the higher one on a tie, so a level
  * the model does not list still reaches it instead of a 400. Never `off`: a
@@ -171,15 +240,47 @@ export function buildCustomReasoningParams(
 /**
  * The model with an assistant's Reasoning level applied over its own
  * reasoning settings, so every provider's mapping (cloud `providerOptions`,
- * llama.cpp, custom servers) reads one choice. Undefined leaves the model as
- * is: the assistant follows the model.
+ * llama.cpp, custom servers) reads one choice. The level is limited to the
+ * choices the composer offers for that model and provider; a level the model
+ * does not accept goes out as its closest one. Undefined, or a model and
+ * provider with no reasoning choice, leaves the model as is: the assistant
+ * follows the model.
  */
 export function withReasoningLevel(
   model: Model | null,
-  level: unknown
+  level: unknown,
+  providerId: string,
+  provider: Pick<ProviderObject, 'provider' | 'api_type'> = { provider: providerId }
 ): Model | null {
   if (!model || typeof level !== 'string') return model
   if (level !== 'off' && !isThinkingBudgetLevelKey(level)) return model
+  const effort = getComposerEffortChoices(providerId, model, provider)
+  if (!effort) return model
+  const values = effort.choices.map((choice) => choice.value)
+  const thinking = values.filter(
+    (value): value is ReasoningLevel =>
+      value !== 'off' && REASONING_LEVELS.includes(value as ReasoningLevel)
+  )
+  let chosen: string | undefined
+  if (values.includes(level)) chosen = level
+  else if (effort.settingKey === 'reasoning') {
+    // Binary/auto choices: any thinking level is "on"; off only where offered.
+    chosen = level === 'off' && values.includes('off')
+      ? 'off'
+      : values.includes('on')
+        ? 'on'
+        : values.includes('auto')
+          ? 'auto'
+          : undefined
+  } else if (level === 'off') {
+    if (providerId === 'llamacpp') chosen = 'off'
+    else chosen = thinking[0]
+  } else if (thinking.length) {
+    chosen = REASONING_LEVELS.includes(level as ReasoningLevel)
+      ? nearestReasoningLevel(level as ReasoningLevel, thinking)
+      : thinking[thinking.length - 1] // unlimited: the highest accepted level
+  }
+  if (!chosen) return model
   const setting = (
     key: 'reasoning' | 'thinking_budget_tokens',
     value: string
@@ -191,12 +292,18 @@ export function withReasoningLevel(
     controller_props: { ...model.settings?.[key]?.controller_props, value },
   })
   const settings = { ...model.settings }
-  if (level === 'off') {
+  if (effort.settingKey === 'reasoning') {
+    settings.reasoning = setting('reasoning', chosen)
+    if (level !== 'off' && isThinkingBudgetLevelKey(level)) {
+      settings.thinking_budget_tokens = setting('thinking_budget_tokens', level)
+    } else delete settings.thinking_budget_tokens
+  } else if (chosen === 'off') {
+    // llama.cpp switches thinking off through its reasoning setting.
     settings.reasoning = setting('reasoning', 'off')
     delete settings.thinking_budget_tokens
   } else {
+    settings.thinking_budget_tokens = setting('thinking_budget_tokens', chosen)
     settings.reasoning = setting('reasoning', 'on')
-    settings.thinking_budget_tokens = setting('thinking_budget_tokens', level)
   }
   return { ...model, settings }
 }

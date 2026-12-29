@@ -50,6 +50,16 @@ const reasoningControlFrom = (
   return wire === 'reasoning_effort' ? { wire, levels } : { wire }
 }
 
+/** The levels shown for a saved model when the dialog opens or is cancelled. */
+const levelsForModel = (model: Model): ReasoningLevel[] => {
+  const control = model.reasoning_control
+  return effortLevels(
+    control?.wire === 'reasoning_effort'
+      ? control
+      : (defaultReasoningControl(model.id) ?? { wire: 'reasoning_effort' })
+  )
+}
+
 // No need to define our own interface, we'll use the existing Model type
 type DialogEditModelProps = {
   provider: ModelProvider
@@ -121,15 +131,7 @@ export const DialogEditModel = ({
 
       const control = selectedModel.reasoning_control
       setReasoningWire(control?.wire ?? 'default')
-      setReasoningLevels(
-        effortLevels(
-          control?.wire === 'reasoning_effort'
-            ? control
-            : (defaultReasoningControl(selectedModel.id) ?? {
-                wire: 'reasoning_effort',
-              })
-        )
-      )
+      setReasoningLevels(levelsForModel(selectedModel))
     }
   }, [selectedModel])
 
@@ -234,6 +236,7 @@ export const DialogEditModel = ({
       setDisplayName(originalDisplayName)
       setCapabilities(originalCapabilities)
       setReasoningWire(selectedModel?.reasoning_control?.wire ?? 'default')
+      if (selectedModel) setReasoningLevels(levelsForModel(selectedModel))
     }
     setIsOpen(open)
   }

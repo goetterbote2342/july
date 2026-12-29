@@ -7,6 +7,7 @@ import {
   takesReasoningInBody,
   withReasoningLevel,
 } from '../reasoningControl'
+import { buildReasoningProviderOptions } from '../reasoningProviderOptions'
 
 const setting = (key: string, value: string): ProviderSetting => ({
   key,
@@ -123,7 +124,8 @@ describe('withReasoningLevel', () => {
   it("applies the assistant's level over the model's settings", () => {
     const applied = withReasoningLevel(
       model('Qwen4-35B', { reasoning: 'off' }),
-      'low'
+      'low',
+      'my-server'
     )
     expect(applied?.settings?.reasoning?.controller_props.value).toBe('on')
     expect(
@@ -137,7 +139,8 @@ describe('withReasoningLevel', () => {
   it('turns reasoning off and drops the level', () => {
     const applied = withReasoningLevel(
       model('Qwen4-35B', { level: 'high' }),
-      'off'
+      'off',
+      'my-server'
     )
     expect(applied?.settings?.thinking_budget_tokens).toBeUndefined()
     expect(buildCustomReasoningParams(applied)).toEqual({
@@ -147,8 +150,42 @@ describe('withReasoningLevel', () => {
 
   it('leaves the model as is without a level', () => {
     const m = model('Qwen4-35B', { level: 'high' })
-    expect(withReasoningLevel(m, undefined)).toBe(m)
-    expect(withReasoningLevel(m, 'bogus')).toBe(m)
+    expect(withReasoningLevel(m, undefined, 'my-server')).toBe(m)
+    expect(withReasoningLevel(m, 'bogus', 'my-server')).toBe(m)
+  })
+
+  it('leaves a model and provider without reasoning choices alone', () => {
+    const m = model('gpt-4o')
+    expect(withReasoningLevel(m, 'high', 'openai')).toBe(m)
+    const local = model('llama-3')
+    expect(withReasoningLevel(local, 'high', 'llamacpp')).toBe(local)
+  })
+
+  it('clamps a cloud level to what the composer offers for that model', () => {
+    // Gemini 2.5 Pro always thinks: off must not become thinkingBudget 0.
+    const pro = withReasoningLevel(
+      model('gemini-2.5-pro'),
+      'off',
+      'google'
+    )
+    expect(pro?.settings?.reasoning?.controller_props.value).toBe('on')
+    expect(buildReasoningProviderOptions('google', pro)).toEqual({
+      google: { thinkingConfig: { thinkingBudget: -1, includeThoughts: true } },
+    })
+    // Gemini 2.5 Flash does accept off.
+    const flash = withReasoningLevel(
+      model('gemini-2.5-flash'),
+      'off',
+      'google'
+    )
+    expect(buildReasoningProviderOptions('google', flash)).toEqual({
+      google: { thinkingConfig: { thinkingBudget: 0 } },
+    })
+    // OpenAI pro takes only high.
+    const o1 = withReasoningLevel(model('o1-pro'), 'low', 'openai')
+    expect(o1?.settings?.thinking_budget_tokens?.controller_props.value).toBe(
+      'high'
+    )
   })
 })
 

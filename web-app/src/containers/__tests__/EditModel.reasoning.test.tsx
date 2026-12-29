@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import '@testing-library/jest-dom'
 import { DialogEditModel } from '../dialogs/EditModel'
 import { useModelProvider } from '@/hooks/useModelProvider'
@@ -15,12 +15,24 @@ vi.mock('@/i18n/react-i18next-compat', () => ({
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
 // Render the dialog's content as if it were open.
+const dialogState = vi.hoisted(() => ({
+  close: undefined as (() => void) | undefined,
+}))
 vi.mock('@/components/ui/dialog', () => {
   const Pass = ({ children }: { children?: React.ReactNode }) => (
     <div>{children}</div>
   )
   return {
-    Dialog: Pass,
+    Dialog: ({
+      children,
+      onOpenChange,
+    }: {
+      children?: React.ReactNode
+      onOpenChange?: (open: boolean) => void
+    }) => {
+      dialogState.close = () => onOpenChange?.(false)
+      return <div>{children}</div>
+    },
     DialogContent: Pass,
     DialogDescription: Pass,
     DialogHeader: Pass,
@@ -76,6 +88,24 @@ describe('DialogEditModel reasoning control', () => {
       wire: 'reasoning_effort',
       levels: ['off', 'low', 'high'],
     })
+  })
+
+  it('resets the levels when the dialog closes without saving', () => {
+    render(<DialogEditModel provider={customProvider()} modelId="Qwen4-35B-A3B" />)
+
+    fireEvent.click(wire('reasoning_effort'))
+    const xhigh = document.getElementById('reasoning-level-xhigh')!
+    expect(xhigh).toHaveAttribute('aria-checked', 'true')
+    fireEvent.click(xhigh)
+    expect(xhigh).toHaveAttribute('aria-checked', 'false')
+
+    act(() => dialogState.close?.())
+
+    fireEvent.click(wire('reasoning_effort'))
+    expect(document.getElementById('reasoning-level-xhigh')).toHaveAttribute(
+      'aria-checked',
+      'true'
+    )
   })
 
   it('does not offer the section for a local engine', () => {

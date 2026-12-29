@@ -18,7 +18,8 @@ import { localStorageKey } from '@/constants/localStorage'
 import { route } from '@/constants/routes'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { getLastUsedModel } from '@/utils/getModelToStart'
-import { effortLevels, resolveReasoningControl, takesReasoningInBody } from '@/lib/reasoningControl'
+import { getComposerEffortChoices, supportsLocalReasoning } from '@/lib/reasoningControl'
+import type { ComposerEffortChoice } from '@/lib/reasoningControl'
 
 interface ComposerModelPickerProps {
   model?: ThreadModel
@@ -28,81 +29,14 @@ interface ComposerModelPickerProps {
   disabled?: boolean
 }
 
-interface ComposerEffortChoice {
-  value: string
-  /** English fallback; the picker renders the translated label for `value`. */
-  label: string
-}
+// eslint-disable-next-line react-refresh/only-export-components
+export { getComposerEffortChoices } from '@/lib/reasoningControl'
 
 type Translate = (key: string, options?: Record<string, unknown>) => string
 
 /** Translated name of an effort/reasoning value (`low`, `xhigh`, `auto`...). */
 const effortLabel = (t: Translate, value: string, fallback: string) =>
   t(`common:modelPicker.effort.${value}`, { defaultValue: fallback })
-
-/** Only offer values that the current transport can encode. Unknown families
- * intentionally have no effort control; sampler capabilities are not evidence
- * of reasoning support. Model-supplied option metadata narrows the known set. */
-function supportsLocalReasoning(model: Model | null): boolean {
-  return !!model && (
-    !!model.capabilities?.includes('reasoning') ||
-    !!model.template_kwargs?.some((kwarg) => kwarg.name === 'enable_thinking') ||
-    !!model.settings?.reasoning
-  )
-}
-
-// eslint-disable-next-line react-refresh/only-export-components
-export function getComposerEffortChoices(
-  providerId: string,
-  model: Model | null,
-  provider: Pick<ProviderObject, 'provider' | 'api_type'> = { provider: providerId },
-): {
-  settingKey: 'thinking_budget_tokens' | 'reasoning'
-  choices: ComposerEffortChoice[]
-} | undefined {
-  if (!model) return undefined
-  const id = model.id.toLowerCase()
-  const customControl = takesReasoningInBody(provider) ? resolveReasoningControl(model) : undefined
-  let settingKey: 'thinking_budget_tokens' | 'reasoning' = 'reasoning'
-  let values: string[]
-  if (providerId === 'openai') {
-    if (!/^(o[134](?:-|$)|gpt-5(?:[.-]|$))/.test(id)) return undefined
-    settingKey = 'thinking_budget_tokens'
-    // Pro variants do not accept low/medium; o1-mini predates effort controls.
-    if (/^o1-(mini|preview)/.test(id) || /-chat(?:-|$)/.test(id)) return undefined
-    values = /-pro(?:-|$)/.test(id) ? ['high'] : ['low', 'medium', 'high']
-    if (/^gpt-5\.[2-9](?:-|$)|^gpt-5\.1-codex-max(?:-|$)/.test(id)) values.push('xhigh')
-  } else if (providerId === 'llamacpp' && supportsLocalReasoning(model)) {
-    settingKey = 'thinking_budget_tokens'
-    values = ['low', 'medium', 'high', 'xhigh', 'unlimited']
-  } else if (
-    ((providerId === 'google' || providerId === 'gemini') && /^gemini-2\.5-(?:flash|pro)/.test(id)) ||
-    (providerId === 'anthropic' && /(?:sonnet|opus|haiku)-(?:4|[5-9])|3-7-sonnet/.test(id))
-  ) {
-    // Gemini 2.5 Pro always thinks and rejects a zero thinking budget.
-    // Gemini 3 uses a different thinking-level API: do not imply support via
-    // the older budget mapping used by buildReasoningProviderOptions.
-    values = /^gemini-2\.5-pro/.test(id) ? ['auto', 'on'] : ['auto', 'on', 'off']
-  } else if (customControl) {
-    // A custom server: the levels its model accepts, or on/off for a model
-    // whose template only toggles thinking (see lib/reasoningControl).
-    const control = customControl
-    if (control.wire === 'reasoning_effort') {
-      settingKey = 'thinking_budget_tokens'
-      values = effortLevels(control)
-    } else values = ['on', 'off']
-  } else return undefined
-  const options = model.settings?.[settingKey]?.controller_props?.options
-  if (options?.length) values = values.filter((v) => options.some((o) => o.value === v))
-  if (!values.length) return undefined
-  return {
-    settingKey,
-    choices: values.map((value) => ({
-      value,
-      label: value === 'xhigh' ? 'XHigh' : value[0].toUpperCase() + value.slice(1),
-    })),
-  }
-}
 
 /** A real Radix submenu: pointer grace areas, roving focus, typeahead, and
  * ArrowRight/Left behavior stays with the shared menu primitives. Escape
