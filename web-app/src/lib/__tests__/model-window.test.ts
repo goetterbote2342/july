@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import {
   AGENT_CONTEXT_POLICY,
   compactionPoint,
@@ -6,6 +6,8 @@ import {
   budgetContextWindow,
   compactionTriggerTokens,
   readReportedContextWindow,
+  reportedContextWindow,
+  cachedReportedContextWindow,
 } from '../model-window'
 
 describe('readReportedContextWindow', () => {
@@ -32,6 +34,44 @@ describe('readReportedContextWindow', () => {
     expect(readReportedContextWindow({ context_length: 'n/a' })).toBeUndefined()
     expect(readReportedContextWindow('gpt-4o')).toBeUndefined()
     expect(readReportedContextWindow(null)).toBeUndefined()
+  })
+})
+
+describe('reportedContextWindow cache', () => {
+  let servers = 0
+  const provider = () =>
+    ({ provider: 'vllm', base_url: `http://cache-${++servers}.test/v1` }) as never
+
+  it('reads a window only from a listing already fetched', async () => {
+    const p = provider()
+    const fetchModelContextWindows = vi.fn().mockResolvedValue({ qwen: 32768 })
+    const providers = { fetchModelContextWindows } as never
+
+    expect(cachedReportedContextWindow(p, 'qwen')).toBeUndefined()
+    expect(fetchModelContextWindows).not.toHaveBeenCalled()
+
+    await expect(reportedContextWindow(providers, p, 'qwen')).resolves.toBe(
+      32768
+    )
+    expect(cachedReportedContextWindow(p, 'qwen')).toBe(32768)
+    expect(fetchModelContextWindows).toHaveBeenCalledTimes(1)
+  })
+
+  it('caches a failed listing for the session instead of retrying', async () => {
+    const p = provider()
+    const fetchModelContextWindows = vi
+      .fn()
+      .mockRejectedValue(new Error('no /models'))
+    const providers = { fetchModelContextWindows } as never
+
+    await expect(
+      reportedContextWindow(providers, p, 'qwen')
+    ).resolves.toBeUndefined()
+    await expect(
+      reportedContextWindow(providers, p, 'qwen')
+    ).resolves.toBeUndefined()
+    expect(fetchModelContextWindows).toHaveBeenCalledTimes(1)
+    expect(cachedReportedContextWindow(p, 'qwen')).toBeUndefined()
   })
 })
 

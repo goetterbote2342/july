@@ -7,11 +7,10 @@ import {
   effectiveContextWindow,
   learnedContextWindow,
   readContextPolicy,
-  reportedContextWindow,
+  cachedReportedContextWindow,
   type CompactionPoint,
   type ContextPolicy,
 } from '@/lib/model-window'
-import { useServiceStore } from './useServiceHub'
 import { useThreads } from './useThreads'
 import { useAssistant } from './useAssistant'
 import { useModelProvider } from './useModelProvider'
@@ -185,30 +184,11 @@ export const useTokensCount = (
   ])
 
   // A remote server fixes its window server-side: the model's own setting,
-  // else what the provider's `/models` listing reports, the same window chat
-  // budgets against (see `budgetContextWindow`).
-  const remoteModelId = isLocalProvider ? undefined : selectedModel?.id
+  // else a window the provider's `/models` listing already reported this
+  // session. Showing a chat never starts a listing request itself.
   const configuredWindow = isLocalProvider
     ? undefined
     : selectedModel?.context_window
-  const [reportedWindow, setReportedWindow] = useState<number | undefined>()
-  useEffect(() => {
-    setReportedWindow(undefined)
-    if (!remoteModelId || configuredWindow) return
-    const provider = getProviderByName(selectedProvider)
-    const providers = useServiceStore.getState().serviceHub?.providers()
-    if (!provider?.base_url || !providers) return
-    let cancelled = false
-    reportedContextWindow(providers, provider, remoteModelId).then(
-      (tokens) => {
-        if (!cancelled) setReportedWindow(tokens)
-      }
-    )
-    return () => {
-      cancelled = true
-    }
-  }, [remoteModelId, configuredWindow, selectedProvider, getProviderByName])
-  const remoteWindow = configuredWindow ?? reportedWindow
 
   // The thread's assistant parameters, read the way the transport reads them:
   // a thread's own snapshot, else the selected assistant for a new chat.
@@ -229,6 +209,11 @@ export const useTokensCount = (
 
   const tokenData: TokenCountData = useMemo(() => {
     const provider = getProviderByName(selectedProvider)
+    const reportedWindow =
+      !isLocalProvider && provider && selectedModel
+        ? cachedReportedContextWindow(provider, selectedModel.id)
+        : undefined
+    const remoteWindow = configuredWindow ?? reportedWindow
     const params = assistantParams ?? {}
     const policy = source?.contextPolicy ?? readContextPolicy(params)
     const rawMaxOutput = params.max_output_tokens ?? params.max_tokens
@@ -354,7 +339,7 @@ export const useTokensCount = (
     getProviderByName,
     selectedModel,
     configuredCtxLen,
-    remoteWindow,
+    configuredWindow,
     assistantParams,
   ])
 

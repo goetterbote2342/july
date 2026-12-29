@@ -42,12 +42,17 @@ export function readReportedContextWindow(entry: unknown): number | undefined {
 /**
  * Context windows each provider's `/models` listing reports, fetched once per
  * provider and base URL for the session and shared by chat and the token
- * counter. A failed listing is dropped, so the next lookup asks again.
+ * counter. A failed listing is cached as empty for the session, so a provider
+ * whose `/models` fails or is absent is not asked again before every message.
  */
 const reportedContextWindows = new Map<
   string,
   Promise<Record<string, number>>
 >()
+const knownReportedContextWindows = new Map<string, Record<string, number>>()
+
+const reportedKey = (provider: ModelProvider) =>
+  `${provider.provider}\n${provider.base_url ?? ''}`
 
 /** The window the provider's listing reports for `modelId`, if any. */
 export async function reportedContextWindow(
@@ -55,19 +60,31 @@ export async function reportedContextWindow(
   provider: ModelProvider,
   modelId: string
 ): Promise<number | undefined> {
-  const key = `${provider.provider}\n${provider.base_url ?? ''}`
+  const key = reportedKey(provider)
   let windows = reportedContextWindows.get(key)
   if (!windows) {
-    const fetched = providers.fetchModelContextWindows(provider)
+    const fetched = providers
+      .fetchModelContextWindows(provider)
+      .catch(() => ({} as Record<string, number>))
+      .then((resolved) => {
+        knownReportedContextWindows.set(key, resolved)
+        return resolved
+      })
     reportedContextWindows.set(key, fetched)
-    fetched.catch(() => reportedContextWindows.delete(key))
     windows = fetched
   }
-  try {
-    return (await windows)[modelId]
-  } catch {
-    return undefined
-  }
+  return (await windows)[modelId]
+}
+
+/**
+ * The window the provider's listing reports for `modelId`, from a listing
+ * already fetched this session. Never starts a request itself.
+ */
+export function cachedReportedContextWindow(
+  provider: ModelProvider,
+  modelId: string
+): number | undefined {
+  return knownReportedContextWindows.get(reportedKey(provider))?.[modelId]
 }
 
 /**

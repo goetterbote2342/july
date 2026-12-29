@@ -4,7 +4,10 @@ import { ThreadMessage } from '@janhq/core'
 import { useTokensCount } from '../useTokensCount'
 import { useAppState } from '../useAppState'
 import { useThreads } from '../useThreads'
-import { AGENT_CONTEXT_POLICY } from '@/lib/model-window'
+import {
+  AGENT_CONTEXT_POLICY,
+  reportedContextWindow,
+} from '@/lib/model-window'
 
 const mockGetModelProps = vi.fn()
 
@@ -160,6 +163,14 @@ describe('useTokensCount', () => {
     const usage = (totalTokens: number) => [
       makeMessage({ metadata: { usage: { totalTokens } } }),
     ]
+    const seed = async (windows: Record<string, number>) => {
+      mockFetchModelContextWindows.mockResolvedValueOnce(windows)
+      await reportedContextWindow(
+        { fetchModelContextWindows: mockFetchModelContextWindows } as never,
+        modelProviderState.provider as never,
+        'qwen'
+      )
+    }
 
     beforeEach(() => {
       modelProviderState.selectedProvider = 'vllm'
@@ -176,17 +187,29 @@ describe('useTokensCount', () => {
       }
     })
 
-    it('measures a remote run against the window its server reports', async () => {
-      mockFetchModelContextWindows.mockResolvedValue({ qwen: 1000 })
+    it('measures a remote run against a window a listing already reported', async () => {
+      await seed({ qwen: 1000 })
+      mockFetchModelContextWindows.mockClear()
 
       const { result } = renderHook(() => useTokensCount(usage(900)))
 
-      await waitFor(() => expect(result.current.maxTokens).toBe(1000))
+      expect(result.current.maxTokens).toBe(1000)
       expect(result.current.percentage).toBe(90)
       expect(result.current.isNearLimit).toBe(true)
+      expect(mockFetchModelContextWindows).not.toHaveBeenCalled()
     })
 
-    it("prefers the model's own context window", () => {
+    it('does not start a model list request just from showing a chat', async () => {
+      const { result } = renderHook(() => useTokensCount(usage(900)))
+
+      expect(mockFetchModelContextWindows).not.toHaveBeenCalled()
+      expect(result.current.maxTokens).toBeUndefined()
+      expect(result.current.tokenCount).toBe(900)
+    })
+
+    it("prefers the model's own context window", async () => {
+      await seed({ qwen: 1000 })
+      mockFetchModelContextWindows.mockClear()
       modelProviderState.selectedModel = {
         ...modelProviderState.selectedModel,
         context_window: 2000,
@@ -213,7 +236,7 @@ describe('useTokensCount', () => {
         })
 
       it("follows the thread's assistant within the reported window", async () => {
-        mockFetchModelContextWindows.mockResolvedValue({ qwen: 10_000 })
+        await seed({ qwen: 10_000 })
         withAssistant({ auto_compact: true })
 
         const { result } = renderHook(() => useTokensCount(usage(500)))
@@ -228,7 +251,7 @@ describe('useTokensCount', () => {
       })
 
       it('is absent when the assistant leaves context alone', async () => {
-        mockFetchModelContextWindows.mockResolvedValue({ qwen: 10_000 })
+        await seed({ qwen: 10_000 })
         withAssistant({})
 
         const { result } = renderHook(() => useTokensCount(usage(500)))
@@ -238,7 +261,7 @@ describe('useTokensCount', () => {
       })
 
       it("takes the surface's own policy over the assistant", async () => {
-        mockFetchModelContextWindows.mockResolvedValue({ qwen: 10_000 })
+        await seed({ qwen: 10_000 })
         withAssistant({})
 
         const { result } = renderHook(() =>
@@ -256,11 +279,9 @@ describe('useTokensCount', () => {
     })
 
     it('shows usage alone when the server reports no window', async () => {
+      await seed({})
       const { result } = renderHook(() => useTokensCount(usage(500)))
 
-      await waitFor(() =>
-        expect(mockFetchModelContextWindows).toHaveBeenCalledTimes(1)
-      )
       expect(result.current.maxTokens).toBeUndefined()
       expect(result.current.tokenCount).toBe(500)
     })
