@@ -6,11 +6,6 @@ July starts from Jan's `main` branch at commit [`49a84bd`](https://github.com/ju
 
 This file summarises the changes. The git history is the complete record.
 
-## Unreleased
-
-  - Toast notifications have a close (X) button, so a toast that covers part of the page can be dismissed (by elevchyt in janhq/jan#9647, ported in #120).
-  - Ctrl+B closes and reopens the sidebar once per press instead of cancelling itself out (by Lanqiao-Luca in janhq/jan#9745, ported in #120).
-
 ## 0.0.3
 
 A pre-release, unsigned on macOS and Windows.
