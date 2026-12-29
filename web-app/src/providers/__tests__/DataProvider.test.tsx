@@ -49,17 +49,20 @@ const h = vi.hoisted(() => {
 
 // Zustand-style hook with getState support
 vi.mock('@/hooks/useModelProvider', () => {
-  const useModelProvider = vi.fn(() => ({
+  const state = () => ({
+    providers: h.providers,
     setProviders: h.setProviders,
     getProviderByName: h.getProviderByName,
-  })) as unknown as {
-    (): unknown
-    getState: () => { providers: unknown[]; updateProvider: () => void }
-  }
-  useModelProvider.getState = () => ({
-    providers: h.providers,
     updateProvider: h.updateProvider,
   })
+  const useModelProvider = vi.fn(
+    (selector?: (s: ReturnType<typeof state>) => unknown) =>
+      selector ? selector(state()) : state()
+  ) as unknown as {
+    (selector?: (s: unknown) => unknown): unknown
+    getState: () => ReturnType<typeof state>
+  }
+  useModelProvider.getState = state
   return { useModelProvider }
 })
 
@@ -611,6 +614,48 @@ describe('DataProvider', () => {
       expect(h.invoke).toHaveBeenCalledWith('set_secret', {
         key: 'provider-custom-headers:my-gateway',
         value: JSON.stringify([{ header: 'Authorization', value: 'Bearer gw' }]),
+      })
+    })
+  })
+
+  it('writes the header secret again after a provider is removed and re-added', async () => {
+    h.providerHasRemoteApiKeys.mockReturnValue(false)
+    const headers = [{ header: 'X-Token', value: 'secret' }]
+    const gateway = {
+      provider: 'my-gateway',
+      active: true,
+      models: [],
+      custom_header: headers,
+    }
+    h.providers = [gateway]
+    hubState.getProviders.mockResolvedValue([gateway])
+    h.invoke.mockImplementation(async (cmd: string) => {
+      if (cmd === 'get_provider_keys') return []
+      if (cmd === 'get_secret') return null
+      return undefined
+    })
+
+    const { rerender } = render(<DataProvider />)
+    await waitFor(() => {
+      expect(h.invoke).toHaveBeenCalledWith('set_secret', {
+        key: 'provider-custom-headers:my-gateway',
+        value: JSON.stringify(headers),
+      })
+    })
+
+    // The provider is removed (its secrets are deleted with it) …
+    h.providers = []
+    rerender(<DataProvider />)
+    await act(async () => {})
+    h.invoke.mockClear()
+
+    // … and later added back with the same headers.
+    h.providers = [gateway]
+    rerender(<DataProvider />)
+    await waitFor(() => {
+      expect(h.invoke).toHaveBeenCalledWith('set_secret', {
+        key: 'provider-custom-headers:my-gateway',
+        value: JSON.stringify(headers),
       })
     })
   })

@@ -227,6 +227,13 @@ async function syncCustomHeaderSecrets(providers: ModelProvider[] | undefined): 
       )
     }
   }
+  // A removed provider's entry must not survive: re-adding one with the same
+  // name and headers has to write the secret again, since removal deleted it.
+  for (const name of [...syncedHeaderSecrets.keys()]) {
+    if (!providers.some((p) => p.provider === name)) {
+      syncedHeaderSecrets.delete(name)
+    }
+  }
 }
 
 // Track which providers have been registered so we can unregister stale ones

@@ -34,10 +34,6 @@ const KEYRING_SERVICE: &str = "july-providers";
 /// there (named in July's own index, see [`load_provider_keys`]), and the
 /// user-started import from Jan (`core::jan_import`). It never writes to it.
 const SHARED_KEYRING_SERVICE: &str = "jan-providers";
-/// User-set custom request header values live under this key prefix (one JSON
-/// array per provider), separate from the provider's API key chain so the key
-/// chain stays a plain `Vec<String>`. Deleting a provider's secrets covers both.
-const CUSTOM_HEADERS_KEY_PREFIX: &str = "provider-custom-headers:";
 const SECRETS_FILE_NAME: &str = "provider_secrets.enc";
 const SECRETS_INDEX_FILE_NAME: &str = "provider_secrets.index.json";
 const NONCE_LEN: usize = 12;
@@ -284,7 +280,9 @@ pub fn store_provider_keys(provider: &str, keys: &[String]) -> Result<(), String
 }
 
 /// Remove a provider's stored keys from both the keyring and the fallback file.
-/// Missing entries are not an error.
+/// Missing entries are not an error. A provider's custom-header values are a
+/// separate record (`provider-custom-headers:<provider>`), so clearing an API
+/// key leaves them alone; removing the provider deletes that record explicitly.
 pub fn delete_provider_keys(provider: &str) -> Result<(), String> {
     if !keyring_down() {
         match keyring_entry(provider).and_then(|e| e.delete_credential()) {
@@ -297,11 +295,6 @@ pub fn delete_provider_keys(provider: &str) -> Result<(), String> {
     }
     let removed = file_remove(provider);
     index_set(provider, false);
-    // Also drop the provider's custom-header entry, recorded under a
-    // namespaced key. The namespace guard stops the recursion at one level.
-    if !provider.starts_with(CUSTOM_HEADERS_KEY_PREFIX) {
-        let _ = delete_provider_keys(&format!("{CUSTOM_HEADERS_KEY_PREFIX}{provider}"));
-    }
     removed
 }
 
@@ -568,6 +561,29 @@ mod tests {
         // Only an explicit removal clears it.
         file_remove(provider).unwrap();
         assert!(file_load(provider).is_empty());
+    }
+
+    /// Clearing a provider's API key must not take its custom-header record
+    /// with it: a gateway that authenticates with a header can have no API key
+    /// at all, and clearing the key is not removing the provider.
+    #[test]
+    fn deleting_api_keys_keeps_the_custom_header_record() {
+        let _tmp = TempDataFolder::new();
+        let provider = "custom-router";
+        let header_key = format!("provider-custom-headers:{provider}");
+        let headers = r#"[{"header":"Authorization","value":"Bearer gw"}]"#;
+        file_store(provider, &["sk-1234".to_string()]).unwrap();
+        file_store(&header_key, &[headers.to_string()]).unwrap();
+
+        delete_provider_keys(provider).unwrap();
+
+        assert!(file_load(provider).is_empty());
+        assert_eq!(file_load(&header_key), vec![headers.to_string()]);
+
+        // Removing the provider deletes the record explicitly: DeleteProvider
+        // calls `set_secret` with an empty value, which lands here.
+        delete_provider_keys(&header_key).unwrap();
+        assert!(file_load(&header_key).is_empty());
     }
 
     #[test]

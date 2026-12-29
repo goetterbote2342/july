@@ -97,6 +97,7 @@ const h = vi.hoisted(() => {
   const providersSvc = {
     getProviders: vi.fn().mockResolvedValue([]),
     updateSettings: vi.fn().mockResolvedValue(undefined),
+    deleteProviderKeys: vi.fn().mockResolvedValue(undefined),
     fetchModelsFromProvider: vi.fn().mockResolvedValue(['gpt-4', 'gpt-5']),
     fetch: vi.fn(() =>
       vi.fn().mockResolvedValue({ ok: true, status: 200, statusText: 'OK' })
@@ -415,6 +416,7 @@ beforeEach(() => {
   // Reset services to default behavior
   h.providersSvc.getProviders = vi.fn().mockResolvedValue([])
   h.providersSvc.updateSettings = vi.fn().mockResolvedValue(undefined)
+  h.providersSvc.deleteProviderKeys = vi.fn().mockResolvedValue(undefined)
   h.providersSvc.fetchModelsFromProvider = vi.fn().mockResolvedValue(['gpt-4', 'gpt-5'])
   h.providersSvc.fetch = vi.fn(() =>
     vi.fn().mockResolvedValue({ ok: true, status: 200, statusText: 'OK' })
@@ -628,6 +630,17 @@ describe('ProviderDetail route', () => {
       fireEvent.blur(primary)
       // updateProvider should not have been called from commit
       expect(h.updateProvider).not.toHaveBeenCalled()
+    })
+
+    it('clears the stored keys when the last API key is removed', () => {
+      h.openaiProvider.api_key_fallbacks = []
+      renderComponent()
+      const primary = screen.getByPlaceholderText('providers:apiKeys.primaryPlaceholder')
+      fireEvent.change(primary, { target: { value: '' } })
+      fireEvent.blur(primary)
+      // delete_provider_keys no longer touches the header record, so this is
+      // enough for header values to survive clearing the key.
+      expect(h.providersSvc.deleteProviderKeys).toHaveBeenCalledWith('openai')
     })
 
     it('toggles advanced mode and reveals key rows + add button', () => {

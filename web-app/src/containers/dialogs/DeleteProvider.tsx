@@ -20,6 +20,7 @@ import { route } from '@/constants/routes'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { predefinedProviders } from '@/constants/providers'
 import { useFavoriteModel } from '@/hooks/useFavoriteModel'
+import { customHeadersSecretKey } from '@/lib/provider-custom-headers'
 
 type Props = {
   provider?: ProviderObject
@@ -48,8 +49,17 @@ const DeleteProvider = ({ provider }: Props) => {
 
     deleteProvider(provider.provider)
     // Removing a custom provider is an explicit user action, so purge its
-    // stored keyring secret too (boot reconciliation never does this).
-    serviceHub.providers().deleteProviderKeys(provider.provider)
+    // stored keyring secrets too (boot reconciliation never does this).
+    await serviceHub.providers().deleteProviderKeys(provider.provider)
+    // The user-set header values are their own record; clearing the API key
+    // leaves them, only removing the provider deletes them.
+    await serviceHub
+      .core()
+      .invoke('set_secret', {
+        key: customHeadersSecretKey(provider.provider),
+        value: '',
+      })
+      .catch(() => {})
     toast.success(t('providers:deleteProvider.title'), {
       id: `delete-provider-${provider.provider}`,
       description: t('providers:deleteProvider.success', {
