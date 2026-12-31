@@ -1279,10 +1279,7 @@ fn apply_codex_config(
         .ok_or_else(|| "Failed to initialize Codex provider table".to_string())?;
     providers[CODEX_JULY_PROFILE] = Item::Table(codex_provider_table(base_url, api_key));
 
-    if document
-        .get("profiles")
-        .is_none_or(|item| !item.is_table())
-    {
+    if document.get("profiles").is_none_or(|item| !item.is_table()) {
         document.insert("profiles", Item::Table(Table::new()));
     }
 
