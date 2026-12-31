@@ -1133,9 +1133,9 @@
     },
     {
         "type": "file",
-        "url": "https://registry.npmjs.org/@isaacs/nonrecursive-glob-match/-/nonrecursive-glob-match-1.1.0.tgz",
-        "sha512": "18f9bf0dbbe4e512e68519f15c86bb9d3a4ad31b65e04d308f432c96cb8d889d45211394fb6fbd960502fdd805ec4cb84025a17c4b20c6294c44c09d1cf7c37f",
-        "dest-filename": "nonrecursive-glob-match-QGlzYWFjcy9ub25yZWN1cnNpdmUtZ2xvYi1tYXRjaEBucG06MS4xLjA=-89f8535f3d.tgz",
+        "url": "https://registry.npmjs.org/@isaacs/nonrecursive-glob-match/-/nonrecursive-glob-match-1.1.14.tgz",
+        "sha512": "7aa8f33663f0d40c8ba943a04be08f2cf098934e6f999d725d979483e32fd058366130ad3d6553f3bfcc7fd61b9a176fa78312a544287ec99ee39c3aa63fa9f5",
+        "dest-filename": "nonrecursive-glob-match-QGlzYWFjcy9ub25yZWN1cnNpdmUtZ2xvYi1tYXRjaEBucG06MS4xLjE0-34808cc656.tgz",
         "dest": "flatpak-node/yarn-berry/cache/locator"
     },
     {
@@ -3905,9 +3905,9 @@
     },
     {
         "type": "file",
-        "url": "https://registry.npmjs.org/brace-expansion/-/brace-expansion-5.1.4.tgz",
-        "sha512": "ebbc5b0661ec2d4c9bc14b15dc66a4cc3abf21c684edb770aa3dc155ab1fe3b464c6d8474bc8d65130d5c9da0e0c68885096ec82a0e5208f5200803cdd895f1d",
-        "dest-filename": "brace-expansion-YnJhY2UtZXhwYW5zaW9uQG5wbTo1LjEuNA==-6ee4d862ff.tgz",
+        "url": "https://registry.npmjs.org/brace-expansion/-/brace-expansion-5.1.6.tgz",
+        "sha512": "e6510543e974c9cc329d191cedff429f2df63dedad981bc4d86eeab655d1f9b168dbbd23f4dd2fe69503b89403cdbcc53f05631048a3b3bd0531e027bf86ec4b",
+        "dest-filename": "brace-expansion-YnJhY2UtZXhwYW5zaW9uQG5wbTo1LjEuNg==-853d067337.tgz",
         "dest": "flatpak-node/yarn-berry/cache/locator"
     },
     {
@@ -5578,13 +5578,6 @@
     },
     {
         "type": "file",
-        "url": "https://registry.npmjs.org/js-yaml/-/js-yaml-4.3.2.tgz",
-        "sha512": "48534ebd227e0e07fff409fdd38631f828129483c2908a5aa38aa8e7596979edb94c845e8dd1f7ae1478119306a0dc77fd33f73bec335ae893165e2ca9b96dcc",
-        "dest-filename": "js-yaml-anMteWFtbEBucG06NC4zLjI=-dedd34c2e8.tgz",
-        "dest": "flatpak-node/yarn-berry/cache/locator"
-    },
-    {
-        "type": "file",
         "url": "https://registry.npmjs.org/js-yaml/-/js-yaml-4.3.3.tgz",
         "sha512": "05af2a0ac357c6f7e7189c84c5bab0b2d9f9205c2af170b61e4cd69896acb6d0f2d01fb00cf859e827f0712a5251c8230a189cf1504f406d32ba6161a1f4f4ad",
         "dest-filename": "js-yaml-anMteWFtbEBucG06NC4zLjM=-263e4a8fbb.tgz",
@@ -6362,9 +6355,9 @@
     },
     {
         "type": "file",
-        "url": "https://registry.npmjs.org/minimatch/-/minimatch-11.0.13.tgz",
-        "sha512": "4d67009649a1da8c273691891f8efa4070083e0e0e39ffeda7546c192eb1b2f75cf719ab851bc898e65a9aa4eb716eb3db67bf0c0b8c9c6c063d2d25a0813cf3",
-        "dest-filename": "minimatch-bWluaW1hdGNoQG5wbToxMS4wLjEz-4f6e8c5f2a.tgz",
+        "url": "https://registry.npmjs.org/minimatch/-/minimatch-11.0.31.tgz",
+        "sha512": "d155501a7b5bb394457e76b0e80360041fe5d95c70c5a8784cafb28579d39294a99d088192c77e9ac1ea8998f7aa19f7893c19a455935d93df9ce402313b5c7c",
+        "dest-filename": "minimatch-bWluaW1hdGNoQG5wbToxMS4wLjMx-9117250396.tgz",
         "dest": "flatpak-node/yarn-berry/cache/locator"
     },
     {
@@ -7517,16 +7510,9 @@
     },
     {
         "type": "file",
-        "url": "https://registry.npmjs.org/tar/-/tar-8.1.8.tgz",
-        "sha512": "5571d278db73cedf3655323b59e18a702b47d4a89861870693a6a085f269565225ab1ccce9357da08edc80979d7b78043a450c0c75c1419f2f9efafbcedbd22f",
-        "dest-filename": "tar-dGFyQG5wbTo4LjEuOA==-e32426b625.tgz",
-        "dest": "flatpak-node/yarn-berry/cache/locator"
-    },
-    {
-        "type": "file",
-        "url": "https://registry.npmjs.org/tar/-/tar-8.1.9.tgz",
-        "sha512": "3e5cacb396e85584718f3e8c24a5ac12f5dd0ac207a8885e63f13f66a6cd21bb0f861d08048bdfba69d21f38de653ded355de4e7edfbf98479b06a058bd64806",
-        "dest-filename": "tar-dGFyQG5wbTo4LjEuOQ==-93e9b51c1b.tgz",
+        "url": "https://registry.npmjs.org/tar/-/tar-8.2.3.tgz",
+        "sha512": "c1ef8a97d09ec16ed429f5b2b9c6c6d11693335f6902ba3257b9dbd7efe75b7f6bbf4e2b8f745ed3c20076c4800b11836d02d66f04c3b93a164f49d65491c179",
+        "dest-filename": "tar-dGFyQG5wbTo4LjIuMw==-a77d440c82.tgz",
         "dest": "flatpak-node/yarn-berry/cache/locator"
     },
     {

@@ -358,9 +358,9 @@
     },
     {
         "type": "file",
-        "url": "https://registry.npmjs.org/tar/-/tar-8.1.10.tgz",
-        "sha512": "d88940c3474ba74fa436e25806b77c9aabc85aeed3049518dfe0b48895b616f8c8286973c7055518ddfbc6b763bcccc29b0c418034926148c96b92ef02fc390a",
-        "dest-filename": "tar-dGFyQG5wbTo4LjEuMTA=-04b9b0c845.tgz",
+        "url": "https://registry.npmjs.org/tar/-/tar-8.2.3.tgz",
+        "sha512": "c1ef8a97d09ec16ed429f5b2b9c6c6d11693335f6902ba3257b9dbd7efe75b7f6bbf4e2b8f745ed3c20076c4800b11836d02d66f04c3b93a164f49d65491c179",
+        "dest-filename": "tar-dGFyQG5wbTo4LjIuMw==-a77d440c82.tgz",
         "dest": "flatpak-node/yarn-berry/cache/locator"
     },
     {
