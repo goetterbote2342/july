@@ -909,6 +909,51 @@ describe('llamacpp_extension', () => {
       })
     })
 
+    describe('speculative decoding settings', () => {
+      let savedModel: Record<string, unknown>
+      const persist = (patch: Record<string, unknown>) =>
+        extension.updateMtpSettings('model', patch as any)
+
+      beforeEach(() => {
+        savedModel = { model_path: 'model.gguf' }
+        vi.mocked(fs.existsSync).mockResolvedValue(true)
+        vi.mocked(fs.readYaml).mockImplementation(async () =>
+          structuredClone(savedModel)
+        )
+        vi.mocked(fs.writeYaml).mockImplementation(async (_path, data) => {
+          savedModel = structuredClone(data as Record<string, unknown>)
+        })
+      })
+
+      it('saves a selected draft model and removes it on null', async () => {
+        await persist({ draft_model_id: 'draft-3b' })
+        expect(savedModel.draft_model_id).toBe('draft-3b')
+        await persist({ draft_model_id: null })
+        expect(savedModel).toEqual({ model_path: 'model.gguf' })
+      })
+
+      it('rejects a draft id that is not a bare model id', async () => {
+        await persist({ draft_model_id: '../other' })
+        expect(savedModel).toEqual({ model_path: 'model.gguf' })
+      })
+
+      it('leaves an imported draft-* hint alone when n-gram is cleared', async () => {
+        savedModel = { model_path: 'model.gguf', spec_type: 'draft-dflash' }
+        await persist({ spec_type: null })
+        expect(savedModel.spec_type).toBe('draft-dflash')
+
+        await persist({ spec_type: 'ngram-mod' })
+        expect(savedModel.spec_type).toBe('ngram-mod')
+        await persist({ spec_type: null })
+        expect(savedModel.spec_type).toBeUndefined()
+      })
+
+      it('ignores a speculative type llama.cpp does not accept', async () => {
+        await persist({ spec_type: 'ngram-bogus' })
+        expect(savedModel).toEqual({ model_path: 'model.gguf' })
+      })
+    })
+
     it('rejects a failed context application and restores model.yml', async () => {
       let savedModel: Record<string, unknown> = { ctx_size: 4096 }
       vi.mocked(fs.existsSync).mockResolvedValue(true)

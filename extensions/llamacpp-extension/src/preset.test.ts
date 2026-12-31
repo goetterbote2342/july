@@ -163,6 +163,76 @@ describe('generatePreset MTP emission', () => {
   })
 })
 
+describe('generatePreset user-selected draft model and n-gram speculation', () => {
+  it('passes a selected installed model as the draft model with draft-simple', async () => {
+    setupModel('draft-3b', { model_path: 'models/draft-3b/draft.gguf' })
+    setupModel('llama', { draft_model_id: 'draft-3b', spec_draft_n_max: 8 })
+    await generatePreset('/p', '/jan', CONFIG)
+    const ini = writtenFiles['/p/router.preset.ini']
+    expect(ini).toContain('spec-type = draft-simple')
+    expect(ini).toContain('spec-draft-model = /jan/models/draft-3b/draft.gguf')
+    expect(ini).toContain('spec-draft-n-max = 8')
+  })
+
+  it('skips draft resolution for none, the model itself and unusable entries', async () => {
+    setupModel('llama', { draft_model_id: 'none' })
+    setupModel('self', { draft_model_id: 'self' })
+    setupModel('embed', { draft_model_id: 'embedder' })
+    setupModel('embedder', { model_path: 'models/embedder/e.gguf', embedding: true })
+    setupModel('missing', { draft_model_id: 'gone' })
+    await generatePreset('/p', '/jan', CONFIG)
+    const ini = writtenFiles['/p/router.preset.ini']
+    expect(ini).not.toContain('spec-type')
+    expect(ini).not.toContain('spec-draft-model')
+  })
+
+  it('rejects a draft id that would escape the models directory', async () => {
+    setupModel('llama', { draft_model_id: '../other' })
+    await generatePreset('/p', '/jan', CONFIG)
+    const ini = writtenFiles['/p/router.preset.ini']
+    expect(ini).not.toContain('spec-draft-model')
+  })
+
+  it('emits a model-free n-gram spec-type without a draft model', async () => {
+    setupModel('llama', { spec_type: 'ngram-mod' })
+    await generatePreset('/p', '/jan', CONFIG)
+    const ini = writtenFiles['/p/router.preset.ini']
+    expect(ini).toContain('spec-type = ngram-mod')
+    expect(ini).not.toContain('spec-draft-model')
+  })
+
+  it('ignores an unknown spec_type value', async () => {
+    setupModel('llama', { spec_type: 'ngram-bogus' })
+    await generatePreset('/p', '/jan', CONFIG)
+    const ini = writtenFiles['/p/router.preset.ini']
+    expect(ini).not.toContain('spec-type')
+  })
+
+  it('combines a draft model with an n-gram spec-type', async () => {
+    setupModel('draft-3b', { model_path: 'models/draft-3b/draft.gguf' })
+    setupModel('llama', { draft_model_id: 'draft-3b', spec_type: 'ngram-mod' })
+    await generatePreset('/p', '/jan', CONFIG)
+    const ini = writtenFiles['/p/router.preset.ini']
+    expect(ini).toContain('spec-type = draft-simple,ngram-mod')
+    expect(ini).toContain('spec-draft-model = /jan/models/draft-3b/draft.gguf')
+  })
+
+  it('a selected draft model replaces the downloaded MTP draft', async () => {
+    setupModel('draft-3b', { model_path: 'models/draft-3b/draft.gguf' })
+    setupModel('gemma', {
+      mtp: true,
+      mtp_layers: 0,
+      mtp_model_path: 'models/gemma/mtp.gguf',
+      draft_model_id: 'draft-3b',
+    })
+    await generatePreset('/p', '/jan', CONFIG)
+    const ini = writtenFiles['/p/router.preset.ini']
+    expect(ini).toContain('spec-type = draft-simple')
+    expect(ini).toContain('spec-draft-model = /jan/models/draft-3b/draft.gguf')
+    expect(ini).not.toContain('mtp.gguf')
+  })
+})
+
 describe('generatePreset parallel', () => {
   it('emits the global parallel value verbatim, with no slot reserved on top', async () => {
     setupModel('llama', {})
