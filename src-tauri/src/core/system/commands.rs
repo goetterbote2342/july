@@ -1269,7 +1269,7 @@ fn apply_codex_config(
 
     if document
         .get("model_providers")
-        .map_or(true, |item| !item.is_table())
+        .is_none_or(|item| !item.is_table())
     {
         document.insert("model_providers", Item::Table(Table::new()));
     }
@@ -1281,7 +1281,7 @@ fn apply_codex_config(
 
     if document
         .get("profiles")
-        .map_or(true, |item| !item.is_table())
+        .is_none_or(|item| !item.is_table())
     {
         document.insert("profiles", Item::Table(Table::new()));
     }
