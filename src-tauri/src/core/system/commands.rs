@@ -2,6 +2,7 @@ use std::fs;
 use std::path::PathBuf;
 use tauri::{AppHandle, Manager, Runtime, State};
 use tauri_plugin_llamacpp::cleanup_llama_processes;
+use toml_edit::{value, DocumentMut, Item, Table};
 
 use crate::core::app::commands::{
     default_data_folder_path, get_configuration_file_path, get_jan_data_folder_path,
@@ -1178,12 +1179,217 @@ pub fn clear_claude_code_env() -> Result<(), String> {
     }
 }
 
+fn codex_home_dir_from_env_and_home(
+    codex_home_env: Option<String>,
+    home_dir: Option<PathBuf>,
+) -> Result<PathBuf, String> {
+    if let Some(codex_home) = codex_home_env.filter(|value| !value.trim().is_empty()) {
+        return Ok(PathBuf::from(codex_home));
+    }
+
+    if let Some(home_dir) = home_dir {
+        return Ok(home_dir.join(".codex"));
+    }
+
+    let fallback_home = std::env::var(if cfg!(target_os = "windows") {
+        "USERPROFILE"
+    } else {
+        "HOME"
+    })
+    .map_err(|_| "Unable to resolve home directory".to_string())?;
+
+    Ok(PathBuf::from(fallback_home).join(".codex"))
+}
+
+fn codex_config_path() -> Result<PathBuf, String> {
+    let codex_home =
+        codex_home_dir_from_env_and_home(std::env::var("CODEX_HOME").ok(), dirs::home_dir())?;
+    Ok(codex_home.join("config.toml"))
+}
+
+const CODEX_JULY_PROFILE: &str = "july";
+
+/// The selected model's real context window (explicitly reported, then the
+/// known-model catalog, then the conservative fallback), and the auto-compact
+/// limit Codex should use: 90% of that window, leaving room for the reply.
+fn codex_context_limits(model: Option<&str>, context_window: Option<u64>) -> (i64, i64) {
+    let tokens = context_window
+        .filter(|tokens| *tokens > 0)
+        .unwrap_or_else(|| {
+            crate::core::agent::model_window::resolve_context_window(
+                model.filter(|model| !model.trim().is_empty()).unwrap_or(""),
+                None,
+                None,
+            )
+            .tokens
+        });
+    let tokens = i64::try_from(tokens).unwrap_or(i64::MAX);
+    (tokens, tokens.saturating_mul(9) / 10)
+}
+
+fn codex_provider_table(base_url: &str, api_key: Option<&str>) -> Table {
+    let mut provider = Table::new();
+    provider["name"] = value("July");
+    provider["base_url"] = value(base_url.to_string());
+    provider["wire_api"] = value("responses");
+    provider["request_max_retries"] = value(0);
+    provider["stream_max_retries"] = value(0);
+
+    if let Some(key) = api_key.filter(|value| !value.trim().is_empty()) {
+        provider["experimental_bearer_token"] = value(key.to_string());
+    }
+
+    provider
+}
+
+fn load_codex_document(config_path: &std::path::Path) -> Result<DocumentMut, String> {
+    if config_path.exists() {
+        let content = fs::read_to_string(config_path).map_err(|e| e.to_string())?;
+        if content.trim().is_empty() {
+            Ok(DocumentMut::new())
+        } else {
+            content.parse::<DocumentMut>().map_err(|e| e.to_string())
+        }
+    } else {
+        Ok(DocumentMut::new())
+    }
+}
+
+fn apply_codex_config(
+    document: &mut DocumentMut,
+    base_url: &str,
+    api_key: Option<&str>,
+    model: Option<&str>,
+    context_window: Option<u64>,
+) -> Result<(), String> {
+    let (window, auto_compact) = codex_context_limits(model, context_window);
+    document["profile"] = value(CODEX_JULY_PROFILE);
+    document["model_context_window"] = value(window);
+    document["model_auto_compact_token_limit"] = value(auto_compact);
+
+    if document
+        .get("model_providers")
+        .map_or(true, |item| !item.is_table())
+    {
+        document.insert("model_providers", Item::Table(Table::new()));
+    }
+
+    let providers = document["model_providers"]
+        .as_table_mut()
+        .ok_or_else(|| "Failed to initialize Codex provider table".to_string())?;
+    providers[CODEX_JULY_PROFILE] = Item::Table(codex_provider_table(base_url, api_key));
+
+    if document
+        .get("profiles")
+        .map_or(true, |item| !item.is_table())
+    {
+        document.insert("profiles", Item::Table(Table::new()));
+    }
+
+    let profiles = document["profiles"]
+        .as_table_mut()
+        .ok_or_else(|| "Failed to initialize Codex profiles table".to_string())?;
+
+    let mut july_profile = Table::new();
+    july_profile["model_provider"] = value(CODEX_JULY_PROFILE);
+    july_profile["model"] = value(
+        model
+            .filter(|value| !value.trim().is_empty())
+            .unwrap_or_default(),
+    );
+    profiles[CODEX_JULY_PROFILE] = Item::Table(july_profile);
+    Ok(())
+}
+
+#[tauri::command]
+pub fn write_codex_config(
+    base_url: String,
+    api_key: Option<String>,
+    model: Option<String>,
+    context_window: Option<u64>,
+) -> Result<(), String> {
+    let config_path = codex_config_path()?;
+    let config_dir = config_path
+        .parent()
+        .ok_or_else(|| "Unable to resolve Codex config directory".to_string())?;
+
+    fs::create_dir_all(config_dir).map_err(|e| e.to_string())?;
+
+    let mut document = load_codex_document(&config_path)?;
+    apply_codex_config(
+        &mut document,
+        &base_url,
+        api_key.as_deref(),
+        model.as_deref(),
+        context_window,
+    )?;
+
+    fs::write(&config_path, document.to_string()).map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+#[tauri::command]
+pub fn clear_codex_config(model: Option<String>) -> Result<(), String> {
+    let config_path = codex_config_path()?;
+    if !config_path.exists() {
+        return Ok(());
+    }
+
+    let mut document = load_codex_document(&config_path)?;
+
+    if document.get("profile").and_then(|item| item.as_str()) == Some(CODEX_JULY_PROFILE) {
+        document.remove("profile");
+        document.remove("model_context_window");
+        document.remove("model_auto_compact_token_limit");
+    }
+
+    if let Some(providers) = document
+        .get_mut("model_providers")
+        .and_then(|item| item.as_table_mut())
+    {
+        providers.remove(CODEX_JULY_PROFILE);
+        if providers.is_empty() {
+            document.remove("model_providers");
+        }
+    }
+
+    if let Some(profiles) = document
+        .get_mut("profiles")
+        .and_then(|item| item.as_table_mut())
+    {
+        let should_remove = match profiles.get(CODEX_JULY_PROFILE) {
+            Some(Item::Table(profile)) => {
+                profile["model_provider"].as_str() == Some(CODEX_JULY_PROFILE)
+                    && match model.as_deref() {
+                        Some(selected_model) if !selected_model.trim().is_empty() => {
+                            profile["model"].as_str() == Some(selected_model)
+                        }
+                        _ => profile["model"].as_str() == Some(""),
+                    }
+            }
+            _ => false,
+        };
+
+        if should_remove {
+            profiles.remove(CODEX_JULY_PROFILE);
+        }
+
+        if profiles.is_empty() {
+            document.remove("profiles");
+        }
+    }
+
+    fs::write(&config_path, document.to_string()).map_err(|e| e.to_string())?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::core::app::constants::*;
     use std::fs;
     use tempfile::tempdir;
+    use toml_edit::DocumentMut;
 
     #[test]
     fn a_running_reset_blocks_exits_but_not_its_own_restart() {
@@ -1224,6 +1430,60 @@ mod tests {
 
     fn exists_all(dir: &std::path::Path, names: &[&str]) -> bool {
         names.iter().all(|n| dir.join(n).exists())
+    }
+
+    #[test]
+    fn test_codex_profile_config_is_written() {
+        let mut document = DocumentMut::new();
+
+        apply_codex_config(
+            &mut document,
+            "http://127.0.0.1:1337/v1",
+            Some("secret"),
+            Some("july-pro"),
+            Some(100_000),
+        )
+        .unwrap();
+
+        let output = document.to_string();
+
+        assert!(output.contains("profile = \"july\""));
+        assert!(output.contains("model_context_window = 100000"));
+        assert!(output.contains("model_auto_compact_token_limit = 90000"));
+        assert!(output.contains("[model_providers.july]"));
+        assert!(output.contains("name = \"July\""));
+        assert!(output.contains("base_url = \"http://127.0.0.1:1337/v1\""));
+        assert!(output.contains("experimental_bearer_token = \"secret\""));
+        assert!(output.contains("[profiles.july]"));
+        assert!(output.contains("model_provider = \"july\""));
+        assert!(output.contains("model = \"july-pro\""));
+    }
+
+    #[test]
+    fn test_codex_context_limits_uses_reported_then_known_then_fallback_window() {
+        assert_eq!(
+            codex_context_limits(Some("july-pro"), Some(65_536)),
+            (65_536, 58_982)
+        );
+        assert_eq!(
+            codex_context_limits(Some("gpt-5.2-codex"), None),
+            (272_000, 244_800)
+        );
+        assert_eq!(
+            codex_context_limits(Some("unknown-local-model"), None),
+            (128_000, 115_200)
+        );
+    }
+
+    #[test]
+    fn test_codex_home_dir_prefers_codex_home_env() {
+        let path = codex_home_dir_from_env_and_home(
+            Some(r"C:\Users\alice\Codex Home".to_string()),
+            Some(PathBuf::from("/ignored-home")),
+        )
+        .unwrap();
+
+        assert_eq!(path, PathBuf::from(r"C:\Users\alice\Codex Home"));
     }
 
     /// Stage a reset with these choices into a trash folder under `d`.
