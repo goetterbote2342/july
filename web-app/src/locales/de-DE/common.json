@@ -873,7 +873,9 @@
       "high": "Hoch",
       "xhigh": "Sehr hoch",
       "unlimited": "Unbegrenzt"
-    }
+    },
+    "effortChanged": "{{control}} geändert: {{value}}",
+    "noReasoningControl": "Das ausgewählte Modell hat keine Reasoning-Einstellung"
   },
   "homeMode": {
     "addToProject": "Zu einem Projekt hinzufügen",
