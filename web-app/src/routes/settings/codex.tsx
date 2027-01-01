@@ -144,7 +144,9 @@ function CodexIntegration() {
       if (!settings.model && targetModel) {
         setModel(targetModel)
       }
-      toast.success('Codex configured to use July via its user config.toml')
+      toast.success('Codex configured to use July with the july profile', {
+        description: 'Start Codex with: codex --profile july',
+      })
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
       toast.error('Failed to update Codex config', {
@@ -157,9 +159,7 @@ function CodexIntegration() {
 
   const handleReset = async () => {
     try {
-      await invoke('clear_codex_config', {
-        model: settings.model,
-      })
+      await invoke('clear_codex_config')
       clearSettings()
       toast.success('Codex settings cleared')
     } catch (error) {

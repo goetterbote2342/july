@@ -1,5 +1,5 @@
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Manager, Runtime, State};
 use tauri_plugin_llamacpp::cleanup_llama_processes;
 use toml_edit::{value, DocumentMut, Item, Table};
@@ -1201,13 +1201,19 @@ fn codex_home_dir_from_env_and_home(
     Ok(PathBuf::from(fallback_home).join(".codex"))
 }
 
-fn codex_config_path() -> Result<PathBuf, String> {
-    let codex_home =
-        codex_home_dir_from_env_and_home(std::env::var("CODEX_HOME").ok(), dirs::home_dir())?;
-    Ok(codex_home.join("config.toml"))
+fn codex_home_dir() -> Result<PathBuf, String> {
+    codex_home_dir_from_env_and_home(std::env::var("CODEX_HOME").ok(), dirs::home_dir())
 }
 
 const CODEX_JULY_PROFILE: &str = "july";
+
+/// Since Codex 0.134 a profile is its own file, `$CODEX_HOME/<name>.config.toml`,
+/// layered over `config.toml` by `--profile <name>`; the top-level `profile`
+/// key and the `[profiles.<name>]` tables are no longer read. July owns the
+/// whole `july.config.toml`, so the user's own `config.toml` is never edited.
+fn codex_profile_path(codex_home: &Path) -> PathBuf {
+    codex_home.join(format!("{CODEX_JULY_PROFILE}.config.toml"))
+}
 
 /// The selected model's real context window (explicitly reported, then the
 /// known-model catalog, then the conservative fallback), and the auto-compact
@@ -1242,60 +1248,74 @@ fn codex_provider_table(base_url: &str, api_key: Option<&str>) -> Table {
     provider
 }
 
-fn load_codex_document(config_path: &std::path::Path) -> Result<DocumentMut, String> {
-    if config_path.exists() {
-        let content = fs::read_to_string(config_path).map_err(|e| e.to_string())?;
-        if content.trim().is_empty() {
-            Ok(DocumentMut::new())
-        } else {
-            content.parse::<DocumentMut>().map_err(|e| e.to_string())
-        }
-    } else {
-        Ok(DocumentMut::new())
-    }
+fn build_codex_profile(
+    base_url: &str,
+    api_key: Option<&str>,
+    model: Option<&str>,
+    context_window: Option<u64>,
+) -> DocumentMut {
+    let (window, auto_compact) = codex_context_limits(model, context_window);
+    let mut document = DocumentMut::new();
+    document["model_provider"] = value(CODEX_JULY_PROFILE);
+    document["model"] = value(
+        model
+            .filter(|value| !value.trim().is_empty())
+            .unwrap_or_default(),
+    );
+    document["model_context_window"] = value(window);
+    document["model_auto_compact_token_limit"] = value(auto_compact);
+
+    let mut providers = Table::new();
+    providers[CODEX_JULY_PROFILE] = Item::Table(codex_provider_table(base_url, api_key));
+    document["model_providers"] = Item::Table(providers);
+    document
 }
 
-fn apply_codex_config(
-    document: &mut DocumentMut,
+#[cfg(not(windows))]
+fn replace_file(source: &Path, target: &Path) -> Result<(), String> {
+    fs::rename(source, target).map_err(|e| e.to_string())
+}
+
+#[cfg(windows)]
+fn replace_file(source: &Path, target: &Path) -> Result<(), String> {
+    // std::fs::rename will not replace an existing file on Windows.
+    if target.exists() {
+        fs::remove_file(target).map_err(|e| e.to_string())?;
+    }
+    fs::rename(source, target).map_err(|e| e.to_string())
+}
+
+/// Write the profile to a temporary file first so an interrupted write leaves
+/// the previous profile in place instead of a half-written one.
+fn write_codex_profile(
+    codex_home: &Path,
     base_url: &str,
     api_key: Option<&str>,
     model: Option<&str>,
     context_window: Option<u64>,
 ) -> Result<(), String> {
-    let (window, auto_compact) = codex_context_limits(model, context_window);
-    document["profile"] = value(CODEX_JULY_PROFILE);
-    document["model_context_window"] = value(window);
-    document["model_auto_compact_token_limit"] = value(auto_compact);
+    let profile_path = codex_profile_path(codex_home);
+    let config_dir = profile_path
+        .parent()
+        .ok_or_else(|| "Unable to resolve Codex config directory".to_string())?;
+    fs::create_dir_all(config_dir).map_err(|e| e.to_string())?;
 
-    if document
-        .get("model_providers")
-        .is_none_or(|item| !item.is_table())
-    {
-        document.insert("model_providers", Item::Table(Table::new()));
+    let document = build_codex_profile(base_url, api_key, model, context_window);
+    let tmp_path = config_dir.join(format!(".{CODEX_JULY_PROFILE}.config.toml.tmp"));
+    fs::write(&tmp_path, document.to_string()).map_err(|e| e.to_string())?;
+    if let Err(e) = replace_file(&tmp_path, &profile_path) {
+        let _ = fs::remove_file(&tmp_path);
+        return Err(e);
     }
-
-    let providers = document["model_providers"]
-        .as_table_mut()
-        .ok_or_else(|| "Failed to initialize Codex provider table".to_string())?;
-    providers[CODEX_JULY_PROFILE] = Item::Table(codex_provider_table(base_url, api_key));
-
-    if document.get("profiles").is_none_or(|item| !item.is_table()) {
-        document.insert("profiles", Item::Table(Table::new()));
-    }
-
-    let profiles = document["profiles"]
-        .as_table_mut()
-        .ok_or_else(|| "Failed to initialize Codex profiles table".to_string())?;
-
-    let mut july_profile = Table::new();
-    july_profile["model_provider"] = value(CODEX_JULY_PROFILE);
-    july_profile["model"] = value(
-        model
-            .filter(|value| !value.trim().is_empty())
-            .unwrap_or_default(),
-    );
-    profiles[CODEX_JULY_PROFILE] = Item::Table(july_profile);
     Ok(())
+}
+
+fn clear_codex_profile(codex_home: &Path) -> Result<(), String> {
+    match fs::remove_file(codex_profile_path(codex_home)) {
+        Ok(()) => Ok(()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(e) => Err(e.to_string()),
+    }
 }
 
 #[tauri::command]
@@ -1305,79 +1325,20 @@ pub fn write_codex_config(
     model: Option<String>,
     context_window: Option<u64>,
 ) -> Result<(), String> {
-    let config_path = codex_config_path()?;
-    let config_dir = config_path
-        .parent()
-        .ok_or_else(|| "Unable to resolve Codex config directory".to_string())?;
-
-    fs::create_dir_all(config_dir).map_err(|e| e.to_string())?;
-
-    let mut document = load_codex_document(&config_path)?;
-    apply_codex_config(
-        &mut document,
+    let codex_home = codex_home_dir()?;
+    write_codex_profile(
+        &codex_home,
         &base_url,
         api_key.as_deref(),
         model.as_deref(),
         context_window,
-    )?;
-
-    fs::write(&config_path, document.to_string()).map_err(|e| e.to_string())?;
-    Ok(())
+    )
 }
 
 #[tauri::command]
-pub fn clear_codex_config(model: Option<String>) -> Result<(), String> {
-    let config_path = codex_config_path()?;
-    if !config_path.exists() {
-        return Ok(());
-    }
-
-    let mut document = load_codex_document(&config_path)?;
-
-    if document.get("profile").and_then(|item| item.as_str()) == Some(CODEX_JULY_PROFILE) {
-        document.remove("profile");
-        document.remove("model_context_window");
-        document.remove("model_auto_compact_token_limit");
-    }
-
-    if let Some(providers) = document
-        .get_mut("model_providers")
-        .and_then(|item| item.as_table_mut())
-    {
-        providers.remove(CODEX_JULY_PROFILE);
-        if providers.is_empty() {
-            document.remove("model_providers");
-        }
-    }
-
-    if let Some(profiles) = document
-        .get_mut("profiles")
-        .and_then(|item| item.as_table_mut())
-    {
-        let should_remove = match profiles.get(CODEX_JULY_PROFILE) {
-            Some(Item::Table(profile)) => {
-                profile["model_provider"].as_str() == Some(CODEX_JULY_PROFILE)
-                    && match model.as_deref() {
-                        Some(selected_model) if !selected_model.trim().is_empty() => {
-                            profile["model"].as_str() == Some(selected_model)
-                        }
-                        _ => profile["model"].as_str() == Some(""),
-                    }
-            }
-            _ => false,
-        };
-
-        if should_remove {
-            profiles.remove(CODEX_JULY_PROFILE);
-        }
-
-        if profiles.is_empty() {
-            document.remove("profiles");
-        }
-    }
-
-    fs::write(&config_path, document.to_string()).map_err(|e| e.to_string())?;
-    Ok(())
+pub fn clear_codex_config() -> Result<(), String> {
+    let codex_home = codex_home_dir()?;
+    clear_codex_profile(&codex_home)
 }
 
 #[cfg(test)]
@@ -1386,7 +1347,6 @@ mod tests {
     use crate::core::app::constants::*;
     use std::fs;
     use tempfile::tempdir;
-    use toml_edit::DocumentMut;
 
     #[test]
     fn a_running_reset_blocks_exits_but_not_its_own_restart() {
@@ -1430,11 +1390,10 @@ mod tests {
     }
 
     #[test]
-    fn test_codex_profile_config_is_written() {
-        let mut document = DocumentMut::new();
-
-        apply_codex_config(
-            &mut document,
+    fn test_codex_profile_is_written_as_its_own_file() {
+        let dir = tempdir().unwrap();
+        write_codex_profile(
+            dir.path(),
             "http://127.0.0.1:1337/v1",
             Some("secret"),
             Some("july-pro"),
@@ -1442,18 +1401,97 @@ mod tests {
         )
         .unwrap();
 
-        let output = document.to_string();
-
-        assert!(output.contains("profile = \"july\""));
+        let output = fs::read_to_string(dir.path().join("july.config.toml")).unwrap();
+        assert!(output.contains("model_provider = \"july\""));
+        assert!(output.contains("model = \"july-pro\""));
         assert!(output.contains("model_context_window = 100000"));
         assert!(output.contains("model_auto_compact_token_limit = 90000"));
         assert!(output.contains("[model_providers.july]"));
         assert!(output.contains("name = \"July\""));
         assert!(output.contains("base_url = \"http://127.0.0.1:1337/v1\""));
+        assert!(output.contains("wire_api = \"responses\""));
         assert!(output.contains("experimental_bearer_token = \"secret\""));
-        assert!(output.contains("[profiles.july]"));
-        assert!(output.contains("model_provider = \"july\""));
-        assert!(output.contains("model = \"july-pro\""));
+        // The profile selector and [profiles.*] tables were dropped in Codex 0.134.
+        assert!(!output.contains("profile = "));
+        assert!(!output.contains("[profiles"));
+        assert!(!dir.path().join("config.toml").exists());
+        let entries: Vec<String> = fs::read_dir(dir.path())
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+            .collect();
+        assert_eq!(entries, vec!["july.config.toml".to_string()]);
+    }
+
+    #[test]
+    fn test_codex_write_and_clear_leave_the_user_config_alone() {
+        let dir = tempdir().unwrap();
+        // An inline table is what the old merge into config.toml replaced with
+        // an empty one.
+        let user_config = "model = \"gpt-5\"\nmodel_context_window = 1234\nmodel_providers = { mine = { name = \"Mine\", base_url = \"http://127.0.0.1:9/v1\" } }\n";
+        fs::write(dir.path().join("config.toml"), user_config).unwrap();
+
+        write_codex_profile(
+            dir.path(),
+            "http://127.0.0.1:1337/v1",
+            None,
+            Some("july-pro"),
+            None,
+        )
+        .unwrap();
+        assert_eq!(
+            fs::read_to_string(dir.path().join("config.toml")).unwrap(),
+            user_config
+        );
+
+        clear_codex_profile(dir.path()).unwrap();
+        assert!(!dir.path().join("july.config.toml").exists());
+        assert_eq!(
+            fs::read_to_string(dir.path().join("config.toml")).unwrap(),
+            user_config
+        );
+    }
+
+    #[test]
+    fn test_codex_profile_overwrites_the_previous_profile() {
+        let dir = tempdir().unwrap();
+        write_codex_profile(
+            dir.path(),
+            "http://127.0.0.1:1337/v1",
+            Some("old-secret"),
+            Some("first-model"),
+            None,
+        )
+        .unwrap();
+        write_codex_profile(
+            dir.path(),
+            "http://127.0.0.1:1338/v1",
+            None,
+            Some("second-model"),
+            Some(32_000),
+        )
+        .unwrap();
+
+        let output = fs::read_to_string(dir.path().join("july.config.toml")).unwrap();
+        assert!(output.contains("model = \"second-model\""));
+        assert!(output.contains("base_url = \"http://127.0.0.1:1338/v1\""));
+        assert!(!output.contains("first-model"));
+        assert!(!output.contains("old-secret"));
+        assert!(!output.contains("experimental_bearer_token"));
+        assert!(!dir.path().join(".july.config.toml.tmp").exists());
+    }
+
+    #[test]
+    fn clearing_an_absent_codex_profile_is_ok() {
+        let dir = tempdir().unwrap();
+        clear_codex_profile(dir.path()).unwrap();
+    }
+
+    #[test]
+    fn test_codex_profile_path_lives_in_the_codex_home() {
+        assert_eq!(
+            codex_profile_path(Path::new("/codex-home")),
+            PathBuf::from("/codex-home/july.config.toml")
+        );
     }
 
     #[test]
