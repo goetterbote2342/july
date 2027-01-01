@@ -39,7 +39,10 @@ type ModelYaml = ModelConfig & {
   mtp_model_path?: string
   /** Another installed model used as the speculative-decoding draft. */
   draft_model_id?: string
+  /** The `--spec-type` of an imported draft sidecar (`draft-eagle3` and so on). */
   spec_type?: string
+  /** Model-free n-gram decoding type, chosen in the UI. */
+  ngram_type?: string
   temperature?: number
   top_k?: number
   top_p?: number
@@ -666,8 +669,8 @@ export async function generatePreset(
       }
     }
     const ngramType =
-      typeof mc.spec_type === 'string' && NGRAM_SPEC_TYPES.has(mc.spec_type)
-        ? mc.spec_type
+      typeof mc.ngram_type === 'string' && NGRAM_SPEC_TYPES.has(mc.ngram_type)
+        ? mc.ngram_type
         : undefined
 
     const modelParallel = explicitParallel(mc.parallel)

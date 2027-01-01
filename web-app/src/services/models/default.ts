@@ -600,7 +600,7 @@ export class DefaultModelsService implements ModelsService {
     mtp_layers: number
     mtp: boolean
     draft_model_id?: string
-    spec_type?: string
+    ngram_type?: string
     spec_draft_n_max?: number
     spec_draft_n_min?: number
     spec_draft_p_min?: number
@@ -613,7 +613,7 @@ export class DefaultModelsService implements ModelsService {
           mtp_layers: number
           mtp: boolean
           draft_model_id?: string
-          spec_type?: string
+          ngram_type?: string
           spec_draft_n_max?: number
           spec_draft_n_min?: number
           spec_draft_p_min?: number
@@ -635,7 +635,7 @@ export class DefaultModelsService implements ModelsService {
     patch: {
       mtp?: boolean
       draft_model_id?: string | null
-      spec_type?: string | null
+      ngram_type?: string | null
       spec_draft_n_max?: number | null
       spec_draft_n_min?: number | null
       spec_draft_p_min?: number | null
@@ -649,7 +649,7 @@ export class DefaultModelsService implements ModelsService {
         patch: {
           mtp?: boolean
           draft_model_id?: string | null
-          spec_type?: string | null
+          ngram_type?: string | null
           spec_draft_n_max?: number | null
           spec_draft_n_min?: number | null
           spec_draft_p_min?: number | null

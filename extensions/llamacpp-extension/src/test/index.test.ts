@@ -937,19 +937,23 @@ describe('llamacpp_extension', () => {
         expect(savedModel).toEqual({ model_path: 'model.gguf' })
       })
 
-      it('leaves an imported draft-* hint alone when n-gram is cleared', async () => {
-        savedModel = { model_path: 'model.gguf', spec_type: 'draft-dflash' }
-        await persist({ spec_type: null })
-        expect(savedModel.spec_type).toBe('draft-dflash')
-
-        await persist({ spec_type: 'ngram-mod' })
-        expect(savedModel.spec_type).toBe('ngram-mod')
-        await persist({ spec_type: null })
-        expect(savedModel.spec_type).toBeUndefined()
+      it('keeps the sidecar draft type when an n-gram type is selected or cleared', async () => {
+        savedModel = { model_path: 'model.gguf', spec_type: 'draft-eagle3' }
+        await persist({ ngram_type: 'ngram-mod' })
+        expect(savedModel).toEqual({
+          model_path: 'model.gguf',
+          spec_type: 'draft-eagle3',
+          ngram_type: 'ngram-mod',
+        })
+        await persist({ ngram_type: null })
+        expect(savedModel).toEqual({
+          model_path: 'model.gguf',
+          spec_type: 'draft-eagle3',
+        })
       })
 
-      it('ignores a speculative type llama.cpp does not accept', async () => {
-        await persist({ spec_type: 'ngram-bogus' })
+      it('ignores an n-gram type llama.cpp does not accept', async () => {
+        await persist({ ngram_type: 'ngram-bogus' })
         expect(savedModel).toEqual({ model_path: 'model.gguf' })
       })
     })

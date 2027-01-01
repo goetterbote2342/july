@@ -194,15 +194,15 @@ describe('generatePreset user-selected draft model and n-gram speculation', () =
   })
 
   it('emits a model-free n-gram spec-type without a draft model', async () => {
-    setupModel('llama', { spec_type: 'ngram-mod' })
+    setupModel('llama', { ngram_type: 'ngram-mod' })
     await generatePreset('/p', '/jan', CONFIG)
     const ini = writtenFiles['/p/router.preset.ini']
     expect(ini).toContain('spec-type = ngram-mod')
     expect(ini).not.toContain('spec-draft-model')
   })
 
-  it('ignores an unknown spec_type value', async () => {
-    setupModel('llama', { spec_type: 'ngram-bogus' })
+  it('ignores an unknown ngram_type value', async () => {
+    setupModel('llama', { ngram_type: 'ngram-bogus' })
     await generatePreset('/p', '/jan', CONFIG)
     const ini = writtenFiles['/p/router.preset.ini']
     expect(ini).not.toContain('spec-type')
@@ -210,11 +210,25 @@ describe('generatePreset user-selected draft model and n-gram speculation', () =
 
   it('combines a draft model with an n-gram spec-type', async () => {
     setupModel('draft-3b', { model_path: 'models/draft-3b/draft.gguf' })
-    setupModel('llama', { draft_model_id: 'draft-3b', spec_type: 'ngram-mod' })
+    setupModel('llama', { draft_model_id: 'draft-3b', ngram_type: 'ngram-mod' })
     await generatePreset('/p', '/jan', CONFIG)
     const ini = writtenFiles['/p/router.preset.ini']
     expect(ini).toContain('spec-type = draft-simple,ngram-mod')
     expect(ini).toContain('spec-draft-model = /jan/models/draft-3b/draft.gguf')
+  })
+
+  it('combines an imported sidecar draft type with an n-gram type', async () => {
+    setupModel('dsv4', {
+      mtp: true,
+      mtp_layers: 1,
+      mtp_model_path: 'models/dsv4/mtp.gguf',
+      spec_type: 'draft-eagle3',
+      ngram_type: 'ngram-mod',
+    })
+    await generatePreset('/p', '/jan', CONFIG)
+    const ini = writtenFiles['/p/router.preset.ini']
+    expect(ini).toContain('spec-type = draft-eagle3,ngram-mod')
+    expect(ini).toContain('spec-draft-model = /jan/models/dsv4/mtp.gguf')
   })
 
   it('a selected draft model replaces the downloaded MTP draft', async () => {

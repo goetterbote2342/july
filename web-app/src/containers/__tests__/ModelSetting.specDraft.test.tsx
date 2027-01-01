@@ -164,7 +164,7 @@ describe('SpecDraftPanel', () => {
     await user.click(await screen.findByRole('menuitem', { name: 'ngram-mod' }))
     await waitFor(() =>
       expect(hoisted.updateMtpSettings).toHaveBeenCalledWith('main', {
-        spec_type: 'ngram-mod',
+        ngram_type: 'ngram-mod',
       })
     )
   })

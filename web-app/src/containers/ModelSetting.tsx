@@ -432,7 +432,7 @@ type SpecDraftInfo = {
   mtp_layers: number
   mtp: boolean
   draft_model_id?: string
-  spec_type?: string
+  ngram_type?: string
   spec_draft_n_max?: number
   spec_draft_n_min?: number
   spec_draft_p_min?: number
@@ -480,7 +480,7 @@ export function SpecDraftPanel({
     async (patch: {
       mtp?: boolean
       draft_model_id?: string | null
-      spec_type?: string | null
+      ngram_type?: string | null
       spec_draft_n_max?: number | null
       spec_draft_n_min?: number | null
       spec_draft_p_min?: number | null
@@ -608,7 +608,7 @@ export function SpecDraftPanel({
           </span>
         </div>
         <DropdownControl
-          value={info.spec_type ?? 'none'}
+          value={info.ngram_type ?? 'none'}
           options={[
             {
               value: 'none',
@@ -618,8 +618,8 @@ export function SpecDraftPanel({
           ]}
           onChange={(value) => {
             const next = value === 'none' ? null : String(value)
-            setInfo({ ...info, spec_type: next ?? undefined })
-            void persist({ spec_type: next })
+            setInfo({ ...info, ngram_type: next ?? undefined })
+            void persist({ ngram_type: next })
           }}
         />
         <p className="text-muted-foreground leading-normal text-xs">

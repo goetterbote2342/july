@@ -167,7 +167,7 @@ export interface ModelsService {
     mtp_layers: number
     mtp: boolean
     draft_model_id?: string
-    spec_type?: string
+    ngram_type?: string
     spec_draft_n_max?: number
     spec_draft_n_min?: number
     spec_draft_p_min?: number
@@ -179,7 +179,7 @@ export interface ModelsService {
     patch: {
       mtp?: boolean
       draft_model_id?: string | null
-      spec_type?: string | null
+      ngram_type?: string | null
       spec_draft_n_max?: number | null
       spec_draft_n_min?: number | null
       spec_draft_p_min?: number | null

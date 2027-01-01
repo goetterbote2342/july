@@ -2681,7 +2681,7 @@ export default class llamacpp_extension extends AIEngine implements EmbeddingEng
   mtp_layers: number
   mtp: boolean
   draft_model_id?: string
-  spec_type?: string
+  ngram_type?: string
   spec_draft_n_max?: number
   spec_draft_n_min?: number
   spec_draft_p_min?: number
@@ -2701,7 +2701,7 @@ export default class llamacpp_extension extends AIEngine implements EmbeddingEng
    mtp_layers?: number
    mtp?: boolean
    draft_model_id?: string
-   spec_type?: string
+   ngram_type?: string
    spec_draft_n_max?: number
    spec_draft_n_min?: number
    spec_draft_p_min?: number
@@ -2715,11 +2715,12 @@ export default class llamacpp_extension extends AIEngine implements EmbeddingEng
     typeof cfg.draft_model_id === 'string' && cfg.draft_model_id.length > 0
      ? cfg.draft_model_id
      : undefined,
-   // Only the model-free n-gram choice is managed here; a draft-* value is the
-   // auto-detected flavour of an imported draft sidecar and stays untouched.
-   spec_type:
-    typeof cfg.spec_type === 'string' && NGRAM_SPEC_TYPES.has(cfg.spec_type)
-     ? cfg.spec_type
+   // Only the model-free n-gram choice is managed here; a draft-* value in
+   // spec_type is the auto-detected flavour of an imported draft sidecar and
+   // stays untouched.
+   ngram_type:
+    typeof cfg.ngram_type === 'string' && NGRAM_SPEC_TYPES.has(cfg.ngram_type)
+     ? cfg.ngram_type
      : undefined,
    spec_draft_n_max: cfg.spec_draft_n_max,
    spec_draft_n_min: cfg.spec_draft_n_min,
@@ -2734,7 +2735,7 @@ export default class llamacpp_extension extends AIEngine implements EmbeddingEng
   patch: {
    mtp?: boolean
    draft_model_id?: string | null
-   spec_type?: string | null
+   ngram_type?: string | null
    spec_draft_n_max?: number | null
    spec_draft_n_min?: number | null
    spec_draft_p_min?: number | null
@@ -2754,7 +2755,7 @@ export default class llamacpp_extension extends AIEngine implements EmbeddingEng
   const cfg = (await fs.readYaml<ModelConfig>(configPath)) as ModelConfig & {
    mtp?: boolean
    draft_model_id?: string
-   spec_type?: string
+   ngram_type?: string
    spec_draft_n_max?: number
    spec_draft_n_min?: number
    spec_draft_p_min?: number
@@ -2777,19 +2778,18 @@ export default class llamacpp_extension extends AIEngine implements EmbeddingEng
     cfg.draft_model_id = patch.draft_model_id
    }
   }
-  if ('spec_type' in patch) {
+  if ('ngram_type' in patch) {
    if (
-    patch.spec_type === null ||
-    patch.spec_type === 'none' ||
-    patch.spec_type === ''
+    patch.ngram_type === null ||
+    patch.ngram_type === 'none' ||
+    patch.ngram_type === ''
    ) {
-    if (typeof cfg.spec_type === 'string' && NGRAM_SPEC_TYPES.has(cfg.spec_type))
-     delete cfg.spec_type
+    delete cfg.ngram_type
    } else if (
-    typeof patch.spec_type === 'string' &&
-    NGRAM_SPEC_TYPES.has(patch.spec_type)
+    typeof patch.ngram_type === 'string' &&
+    NGRAM_SPEC_TYPES.has(patch.ngram_type)
    ) {
-    cfg.spec_type = patch.spec_type
+    cfg.ngram_type = patch.ngram_type
    }
   }
   const assignNumeric = (
