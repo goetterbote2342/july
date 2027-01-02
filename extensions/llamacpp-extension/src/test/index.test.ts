@@ -914,9 +914,34 @@ describe('llamacpp_extension', () => {
       const persist = (patch: Record<string, unknown>) =>
         extension.updateMtpSettings('model', patch as any)
 
+      const withModels = (...ids: string[]) => {
+        ;(extension as any).providerPath = '/p'
+        vi.mocked(joinPath).mockImplementation(async (parts: string[]) =>
+          parts.join('/')
+        )
+        const leaves = new Set(ids.map((id) => `/p/models/${id}/model.yml`))
+        const tree: Record<string, string[]> = {}
+        for (const id of ids) {
+          const parts = id.split('/')
+          let current = '/p/models'
+          for (const segment of parts) {
+            tree[current] ??= []
+            if (!tree[current].includes(segment)) tree[current].push(segment)
+            current = `${current}/${segment}`
+          }
+        }
+        vi.mocked(fs.existsSync).mockImplementation(async (p: string) =>
+          leaves.has(p)
+        )
+        vi.mocked(fs.readdirSync).mockImplementation(async (dir: string) =>
+          (tree[dir] ?? []).map((child) => `${dir}/${child}`)
+        )
+        vi.mocked(fs.fileStat).mockResolvedValue({ isDirectory: true, size: 0 })
+      }
+
       beforeEach(() => {
         savedModel = { model_path: 'model.gguf' }
-        vi.mocked(fs.existsSync).mockResolvedValue(true)
+        withModels('model', 'draft-3b')
         vi.mocked(fs.readYaml).mockImplementation(async () =>
           structuredClone(savedModel)
         )
@@ -932,8 +957,19 @@ describe('llamacpp_extension', () => {
         expect(savedModel).toEqual({ model_path: 'model.gguf' })
       })
 
-      it('rejects a draft id that is not a bare model id', async () => {
-        await persist({ draft_model_id: '../other' })
+      it('accepts a Hub-downloaded draft (author/model)', async () => {
+        withModels('model', 'draft-3b', 'unsloth/Qwen3-0.6B-GGUF')
+        await persist({ draft_model_id: 'unsloth/Qwen3-0.6B-GGUF' })
+        expect(savedModel.draft_model_id).toBe('unsloth/Qwen3-0.6B-GGUF')
+      })
+
+      it('rejects a draft id that is not an installed model', async () => {
+        await expect(
+          persist({ draft_model_id: '../other' })
+        ).rejects.toThrow('not installed')
+        await expect(
+          persist({ draft_model_id: 'ghost' })
+        ).rejects.toThrow('not installed')
         expect(savedModel).toEqual({ model_path: 'model.gguf' })
       })
 

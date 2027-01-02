@@ -2771,11 +2771,17 @@ export default class llamacpp_extension extends AIEngine implements EmbeddingEng
     patch.draft_model_id === ''
    ) {
     delete cfg.draft_model_id
-   } else if (
-    typeof patch.draft_model_id === 'string' &&
-    !/[\\/]/.test(patch.draft_model_id)
-   ) {
+   } else if (typeof patch.draft_model_id === 'string') {
+    const modelsDir = await joinPath([await this.getProviderPath(), 'models'])
+    const entries = await findModelEntries(modelsDir)
+    if (!entries.some((entry) => entry.modelId === patch.draft_model_id)) {
+     throw new Error(
+      `Draft model '${patch.draft_model_id}' is not installed`
+     )
+    }
     cfg.draft_model_id = patch.draft_model_id
+   } else {
+    throw new Error('Draft model id must be a string or null')
    }
   }
   if ('ngram_type' in patch) {

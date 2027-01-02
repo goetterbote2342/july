@@ -18,15 +18,17 @@ vi.mock('@janhq/core', () => ({
     ),
     mkdir: vi.fn(async () => undefined),
     readdirSync: vi.fn(async (dir: string) => {
-      if (dir === '/p/models') {
-        const ids = new Set(
-          Object.keys(modelYamls).map((k) =>
-            k.slice('/p/models/'.length).split('/')[0]
-          )
-        )
-        return Array.from(ids).map((id) => `/p/models/${id}`)
+      const prefix = `${dir}/`
+      const children = new Set<string>()
+      for (const key of Object.keys(modelYamls)) {
+        if (!key.startsWith(prefix)) continue
+        const rest = key.slice(prefix.length)
+        if (rest === 'model.yml') continue
+        const slash = rest.indexOf('/')
+        if (slash === -1) continue
+        children.add(`${prefix}${rest.slice(0, slash)}`)
       }
-      return []
+      return Array.from(children)
     }),
     fileStat: vi.fn(async (p: string) => ({
       isDirectory: !p.endsWith('model.yml'),
@@ -55,9 +57,14 @@ beforeEach(() => {
 })
 
 function setupModel(id: string, yaml: Record<string, unknown>) {
-  modelYamls[`/p/models/${id}/model.yml`] = {
+  const model = {
     model_path: `models/${id}/model.gguf`,
     ...yaml,
+  }
+  modelYamls[`/p/models/${id}/model.yml`] = model
+  existingPaths.add(`/jan/${model.model_path}`)
+  if (typeof model.mtp_model_path === 'string') {
+    existingPaths.add(`/jan/${model.mtp_model_path}`)
   }
 }
 
@@ -190,6 +197,45 @@ describe('generatePreset user-selected draft model and n-gram speculation', () =
     setupModel('llama', { draft_model_id: '../other' })
     await generatePreset('/p', '/jan', CONFIG)
     const ini = writtenFiles['/p/router.preset.ini']
+    expect(ini).not.toContain('spec-draft-model')
+  })
+
+  it('accepts a Hub-downloaded model (author/model) as a draft', async () => {
+    setupModel('unsloth/Qwen3-0.6B-GGUF', {
+      model_path: 'models/unsloth/Qwen3-0.6B-GGUF/draft.gguf',
+    })
+    setupModel('llama', {
+      draft_model_id: 'unsloth/Qwen3-0.6B-GGUF',
+    })
+    await generatePreset('/p', '/jan', CONFIG)
+    const ini = writtenFiles['/p/router.preset.ini']
+    expect(ini).toContain('spec-type = draft-simple')
+    expect(ini).toContain(
+      'spec-draft-model = /jan/models/unsloth/Qwen3-0.6B-GGUF/draft.gguf'
+    )
+  })
+
+  it('skips a draft whose gguf file is gone', async () => {
+    setupModel('draft-3b', { model_path: 'models/draft-3b/draft.gguf' })
+    setupModel('llama', { draft_model_id: 'draft-3b' })
+    existingPaths.delete('/jan/models/draft-3b/draft.gguf')
+    await generatePreset('/p', '/jan', CONFIG)
+    const ini = writtenFiles['/p/router.preset.ini']
+    expect(ini).not.toContain('spec-type')
+    expect(ini).not.toContain('spec-draft-model')
+  })
+
+  it('skips a downloaded MTP sidecar whose gguf file is gone', async () => {
+    setupModel('dsv4', {
+      mtp: true,
+      mtp_layers: 0,
+      mtp_model_path: 'models/dsv4/mtp.gguf',
+      spec_type: 'draft-eagle3',
+    })
+    existingPaths.delete('/jan/models/dsv4/mtp.gguf')
+    await generatePreset('/p', '/jan', CONFIG)
+    const ini = writtenFiles['/p/router.preset.ini']
+    expect(ini).not.toContain('spec-type')
     expect(ini).not.toContain('spec-draft-model')
   })
 

@@ -639,33 +639,42 @@ export async function generatePreset(
       typeof mc.mtp_model_path === 'string' && mc.mtp_model_path.length > 0
     const hasMtpLayers =
       typeof mc.mtp_layers === 'number' && mc.mtp_layers > 0
-    const specDecoding = mc.mtp === true && (hasMtpLayers || hasMtpModel)
+    const mtpModelAbs = hasMtpModel
+      ? await joinPath([janDataFolderPath, mc.mtp_model_path!])
+      : undefined
+    const hasMtpModelFile =
+      mtpModelAbs !== undefined && (await fs.existsSync(mtpModelAbs))
+    const specDecoding =
+      mc.mtp === true && (hasMtpLayers || hasMtpModelFile)
 
-    // A user-selected draft model: any other installed llamacpp model. Its
-    // model.yml names the gguf; an unreadable or embedding entry is skipped so
-    // a stale selection cannot break the whole preset. The id is used as a path
-    // segment, so it must stay a bare name.
+    // A user-selected draft model: any other installed llamacpp model (its ID
+    // is a path below models/, so a Hub download is `author/model`). Its
+    // model.yml names the gguf; an unreadable, embedding or missing entry is
+    // skipped so a stale selection cannot break the whole preset.
     let draftModelAbs: string | undefined
     const draftModelId = mc.draft_model_id
     if (
       typeof draftModelId === 'string' &&
       draftModelId.length > 0 &&
       draftModelId !== 'none' &&
-      draftModelId !== modelId &&
-      !/[\\/]/.test(draftModelId)
+      draftModelId !== modelId
     ) {
-      try {
-        const draftYaml = await fs.readYaml<ModelYaml>(
-          await joinPath([modelsDir, draftModelId, 'model.yml'])
-        )
-        if (draftYaml?.model_path && draftYaml.embedding !== true) {
-          draftModelAbs = await joinPath([
-            janDataFolderPath,
-            draftYaml.model_path,
-          ])
+      const draftEntry = modelEntries.find(
+        (entry) => entry.modelId === draftModelId
+      )
+      if (draftEntry) {
+        try {
+          const draftYaml = await fs.readYaml<ModelYaml>(draftEntry.configPath)
+          if (draftYaml?.model_path && draftYaml.embedding !== true) {
+            const draftPath = await joinPath([
+              janDataFolderPath,
+              draftYaml.model_path,
+            ])
+            if (await fs.existsSync(draftPath)) draftModelAbs = draftPath
+          }
+        } catch {
+          // Non-fatal: no draft for this model.
         }
-      } catch {
-        // Non-fatal: no draft for this model.
       }
     }
     const ngramType =
@@ -780,9 +789,7 @@ export async function generatePreset(
       lines.push(`spec-type = ${specTypes.join(',')}`)
       const draftAbs =
         draftModelAbs ??
-        (specDecoding && hasMtpModel
-          ? await joinPath([janDataFolderPath, mc.mtp_model_path!])
-          : undefined)
+        (specDecoding && hasMtpModelFile ? mtpModelAbs : undefined)
       if (draftAbs) {
         lines.push(`spec-draft-model = ${escapeIniValue(draftAbs)}`)
       }

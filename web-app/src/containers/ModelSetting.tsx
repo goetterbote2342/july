@@ -491,6 +491,11 @@ export function SpecDraftPanel({
         await serviceHub.models().updateMtpSettings(modelId, patch)
       } catch (e) {
         console.error('Failed to update MTP settings', e)
+        const fresh = await serviceHub
+          .models()
+          .getMtpInfo(modelId)
+          .catch(() => null)
+        if (fresh) setInfo(fresh)
       }
     },
     [modelId, serviceHub]
@@ -508,15 +513,21 @@ export function SpecDraftPanel({
       }))
     const selected = info?.draft_model_id
     if (selected && !list.some((option) => option.value === selected)) {
-      list.push({ value: selected, name: selected })
+      list.push({
+        value: selected,
+        name: t('common:modelSettings.specDraft.draftModelMissing', {
+          name: selected,
+        }),
+      })
     }
     return list
-  }, [models, modelId, info?.draft_model_id])
+  }, [models, modelId, info?.draft_model_id, t])
 
   if (!info) return null
 
   const hasMtp = info.mtp_layers > 0
   const enabled = info.mtp === true
+  const hasDraft = Boolean(info.draft_model_id)
 
   const updateNumber = (
     key:
@@ -555,6 +566,7 @@ export function SpecDraftPanel({
             <Switch
               aria-label={t('common:modelSettings.specDraft.enable')}
               checked={enabled}
+              disabled={hasDraft}
               onCheckedChange={(v) => {
                 setInfo({ ...info, mtp: v })
                 void persist({ mtp: v })
@@ -564,6 +576,11 @@ export function SpecDraftPanel({
           <p className="text-muted-foreground leading-normal text-xs">
             {t('common:modelSettings.specDraft.enableDescription')}
           </p>
+          {hasDraft && (
+            <p className="text-muted-foreground leading-normal text-xs">
+              {t('common:modelSettings.specDraft.mtpIgnoredByDraft')}
+            </p>
+          )}
         </div>
       )}
 
