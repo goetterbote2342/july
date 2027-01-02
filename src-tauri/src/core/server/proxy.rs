@@ -674,6 +674,30 @@ pub(crate) fn choose_proxy_model_id(
     fallback_model.map(str::to_string)
 }
 
+/// The registered remote provider that owns `model_id`, matching how the
+/// proxy routes a request: an exact entry in a provider's model list, a
+/// `provider/model` prefix whose provider is registered, or a bare provider
+/// name.
+pub(crate) fn remote_provider_for_model(
+    provider_configs: &HashMap<String, ProviderConfig>,
+    model_id: &str,
+) -> Option<String> {
+    if let Some((_, config)) = provider_configs
+        .iter()
+        .find(|(_, config)| config.models.iter().any(|m| m == model_id))
+    {
+        return Some(config.provider.clone());
+    }
+    if let Some((potential_provider, _)) = model_id.split_once('/') {
+        if provider_configs.contains_key(potential_provider) {
+            return Some(potential_provider.to_string());
+        }
+    }
+    provider_configs
+        .get(model_id)
+        .map(|config| config.provider.clone())
+}
+
 async fn requested_proxy_model_available(
     model_id: &str,
     provider_configs: Arc<Mutex<HashMap<String, ProviderConfig>>>,
@@ -683,8 +707,7 @@ async fn requested_proxy_model_available(
 ) -> bool {
     let remote = {
         let pc = provider_configs.lock().await;
-        pc.values()
-            .any(|config| config.models.iter().any(|m| m == model_id))
+        remote_provider_for_model(&pc, model_id).is_some()
     };
     if remote {
         return true;
@@ -704,21 +727,13 @@ async fn requested_proxy_model_available(
         .any(|id| id == model_id)
 }
 
+/// The fallback model for `/responses`. Only llama.cpp serves that endpoint;
+/// an MLX session would answer 404, so it is not offered as a fallback here.
 async fn first_available_local_model_id(
     llama_state: Arc<LlamacppState>,
-    mlx_sessions: Arc<Mutex<HashMap<i32, MlxBackendSession>>>,
     client: &Client,
 ) -> Option<String> {
-    if let Some(model_id) = router_first_model(&llama_state, client).await {
-        return Some(model_id);
-    }
-
-    mlx_sessions
-        .lock()
-        .await
-        .values()
-        .next()
-        .map(|s| s.info.model_id.clone())
+    router_first_model(&llama_state, client).await
 }
 
 async fn resolve_proxy_model_id(
@@ -741,7 +756,11 @@ async fn resolve_proxy_model_id(
         false
     };
 
-    let fallback_model = first_available_local_model_id(llama_state, mlx_sessions, client).await;
+    let fallback_model = if requested_model_available {
+        None
+    } else {
+        first_available_local_model_id(llama_state, client).await
+    };
     let resolved_model = choose_proxy_model_id(
         requested_model,
         requested_model_available,
@@ -1834,27 +1853,7 @@ async fn proxy_request(
 
                         // First, check if there's a registered remote provider for this model
                         let pc = provider_configs.lock().await;
-
-                        // Try to find a provider that has this model configured
-                        let provider_name = pc
-                            .iter()
-                            .find(|(_, config)| {
-                                // Check if any model in this provider matches
-                                config.models.iter().any(|m| m == model_id)
-                            })
-                            .map(|(_, config)| config.provider.clone())
-                            .or_else(|| {
-                                // Try to find by provider name in model_id (e.g., "anthropic/claude-3-opus")
-                                if let Some(sep_pos) = model_id.find('/') {
-                                    let potential_provider: &str = &model_id[..sep_pos];
-                                    if pc.contains_key(potential_provider) {
-                                        return Some(potential_provider.to_string());
-                                    }
-                                }
-                                // Also check if the model_id itself matches a provider name
-                                pc.get(model_id).map(|c| c.provider.clone())
-                            });
-
+                        let provider_name = remote_provider_for_model(&pc, model_id);
                         drop(pc);
 
                         if let Some(ref provider) = provider_name {

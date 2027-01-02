@@ -1301,8 +1301,33 @@ fn write_codex_profile(
     fs::create_dir_all(config_dir).map_err(|e| e.to_string())?;
 
     let document = build_codex_profile(base_url, api_key, model, context_window);
-    let tmp_path = config_dir.join(format!(".{CODEX_JULY_PROFILE}.config.toml.tmp"));
-    fs::write(&tmp_path, document.to_string()).map_err(|e| e.to_string())?;
+    let tmp_path = config_dir.join(format!(
+        ".{CODEX_JULY_PROFILE}.config.toml.{}.tmp",
+        uuid::Uuid::new_v4().simple()
+    ));
+    let contents = document.to_string();
+    #[cfg(unix)]
+    {
+        use std::io::Write as _;
+        use std::os::unix::fs::OpenOptionsExt as _;
+        let mut file = fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(0o600)
+            .open(&tmp_path)
+            .map_err(|e| e.to_string())?;
+        if let Err(e) = file
+            .write_all(contents.as_bytes())
+            .and_then(|()| file.sync_all())
+        {
+            let _ = fs::remove_file(&tmp_path);
+            return Err(e.to_string());
+        }
+    }
+    #[cfg(not(unix))]
+    {
+        fs::write(&tmp_path, contents).map_err(|e| e.to_string())?;
+    }
     if let Err(e) = replace_file(&tmp_path, &profile_path) {
         let _ = fs::remove_file(&tmp_path);
         return Err(e);
@@ -1415,6 +1440,16 @@ mod tests {
         assert!(!output.contains("profile = "));
         assert!(!output.contains("[profiles"));
         assert!(!dir.path().join("config.toml").exists());
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt as _;
+            let mode = fs::metadata(dir.path().join("july.config.toml"))
+                .unwrap()
+                .permissions()
+                .mode()
+                & 0o777;
+            assert_eq!(mode, 0o600);
+        }
         let entries: Vec<String> = fs::read_dir(dir.path())
             .unwrap()
             .map(|entry| entry.unwrap().file_name().into_string().unwrap())

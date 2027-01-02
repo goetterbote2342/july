@@ -1697,6 +1697,38 @@ mod server_tests {
     }
 
     #[test]
+    fn remote_provider_for_model_matches_exact_prefixed_and_named_ids() {
+        use crate::core::state::ProviderConfig;
+        use std::collections::HashMap;
+
+        let mut providers = HashMap::new();
+        providers.insert(
+            "openai".to_string(),
+            ProviderConfig {
+                provider: "openai".to_string(),
+                models: vec!["gpt-5".to_string()],
+                ..Default::default()
+            },
+        );
+        assert_eq!(
+            proxy::remote_provider_for_model(&providers, "gpt-5").as_deref(),
+            Some("openai")
+        );
+        assert_eq!(
+            proxy::remote_provider_for_model(&providers, "openai/gpt-5").as_deref(),
+            Some("openai")
+        );
+        assert_eq!(
+            proxy::remote_provider_for_model(&providers, "openai").as_deref(),
+            Some("openai")
+        );
+        assert_eq!(
+            proxy::remote_provider_for_model(&providers, "anthropic/claude").as_deref(),
+            None
+        );
+    }
+
+    #[test]
     fn choose_proxy_model_id_falls_back_to_running_local_model() {
         let model_id = proxy::choose_proxy_model_id(
             Some("gpt-5.4-mini"),

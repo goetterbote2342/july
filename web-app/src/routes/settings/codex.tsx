@@ -21,6 +21,9 @@ export const Route = createFileRoute('/settings/codex')({
   component: CodexIntegration,
 })
 
+const isLlamacppOption = (model: { providerName: string }) =>
+  model.providerName === 'llamacpp'
+
 function CodexIntegration() {
   const serviceHub = useServiceHub()
   const {
@@ -42,13 +45,29 @@ function CodexIntegration() {
   const { settings, setModel, clearSettings } = useCodexSettings()
   const [isSaving, setIsSaving] = useState(false)
 
-  const ensureServerReady = async (): Promise<string | null> => {
-    const fallbackModel = getModelToStart({
+  const ensureServerReady = async (): Promise<{
+    model: string | null
+    port: number
+    host: string
+  }> => {
+    const llamacppProvider = providers.find(
+      (provider) => provider.provider === 'llamacpp'
+    )
+    const isLlamacppModel = (id: string | null | undefined) =>
+      Boolean(id && llamacppProvider?.models.some((model) => model.id === id))
+    const started = getModelToStart({
       selectedModel,
       selectedProvider,
       getProviderByName,
-    })?.model
-    const targetModel = settings.model ?? fallbackModel ?? null
+    })
+    const fallbackModel =
+      started?.provider.provider === 'llamacpp'
+        ? started.model
+        : (llamacppProvider?.models[0]?.id ?? null)
+    const targetModel =
+      (settings.model && isLlamacppModel(settings.model)
+        ? settings.model
+        : null) ?? fallbackModel
 
     const loadedModels = (await serviceHub.models().getActiveModels()) || []
     if (targetModel && !loadedModels.includes(targetModel)) {
@@ -79,7 +98,9 @@ function CodexIntegration() {
       })
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
-      if (!message.includes('already running')) throw error
+      if (!message.includes('already running')) {
+        throw new Error(`Failed to start the local API server: ${message}`)
+      }
     }
 
     if (actualPort && actualPort !== serverPort) {
@@ -96,7 +117,11 @@ function CodexIntegration() {
       if (serverModels.length > 0) setLastServerModels(serverModels)
     }
 
-    return targetModel
+    return {
+      model: targetModel,
+      port: actualPort ?? serverPort,
+      host: serverHost === '0.0.0.0' ? '127.0.0.1' : serverHost,
+    }
   }
 
   const resolveContextWindow = async (
@@ -133,10 +158,10 @@ function CodexIntegration() {
         })
       }
 
-      const targetModel = await ensureServerReady()
+      const { model: targetModel, port, host } = await ensureServerReady()
       const contextWindow = await resolveContextWindow(targetModel)
       await invoke('write_codex_config', {
-        baseUrl: `http://${serverHost}:${serverPort}${apiPrefix}`,
+        baseUrl: `http://${host}:${port}${apiPrefix}`,
         apiKey: apiKey || null,
         model: targetModel,
         contextWindow,
@@ -149,9 +174,15 @@ function CodexIntegration() {
       })
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
-      toast.error('Failed to update Codex config', {
-        description: message,
-      })
+      if (message.startsWith('Failed to start the local API server')) {
+        toast.error('Failed to start the local API server', {
+          description: message.replace('Failed to start the local API server: ', ''),
+        })
+      } else {
+        toast.error('Failed to update Codex config', {
+          description: message,
+        })
+      }
     } finally {
       setIsSaving(false)
     }
@@ -194,7 +225,7 @@ function CodexIntegration() {
               onSelect={setModel}
               placeholder="Select Model"
               allowEmptyOption
-              filterModel={(model) => model.isLocal}
+              filterModel={isLlamacppOption}
               showSize
             />
           }
